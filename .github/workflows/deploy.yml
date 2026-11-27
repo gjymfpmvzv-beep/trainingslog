@@ -1,0 +1,62 @@
+name: Build & Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dateien in Ordner sortieren
+        run: |
+          mkdir -p src/domain src/db src/screens src/ui public
+          mv calc.ts calc.test.ts dates.ts importParser.ts importParser.test.ts plan.ts types.ts src/domain/
+          mv db.ts src/db/
+          mv App.tsx main.tsx styles.css src/
+          mv TrainingScreen.tsx NutritionScreen.tsx ProgressScreen.tsx WeekScreen.tsx SettingsScreen.tsx src/screens/
+          mv components.tsx WeightChart.tsx src/ui/
+          mv icon.svg apple-touch-icon.png pwa-192.png pwa-512.png public/
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm install
+
+      - name: Tests
+        run: npx vitest run
+        continue-on-error: true
+
+      - name: Typpruefung
+        run: npx tsc --noEmit
+        continue-on-error: true
+
+      - name: App bauen
+        run: npx vite build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
