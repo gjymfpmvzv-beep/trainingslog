@@ -382,3 +382,19 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-
 .check-row input[type='time'] { width: auto; margin: 0; min-height: 40px; }
 .today-hints { display: grid; gap: 6px; margin-bottom: 12px; }
 .today-hints button { text-align: left; font-size: 14px; min-height: 44px; }
+
+/* Phase 6: Einrichtung, Tab-Icons, Feinschliff */
+.tabbar button { display: grid; place-items: center; gap: 2px; padding-top: 6px; font-size: 11px; }
+.tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar button[aria-current='page'] { box-shadow: none; font-weight: 600; }
+.onboarding { padding-top: 12px; }
+.onboarding h1 { margin: 4px 0 10px; }
+.ob-progress { height: 4px; background: var(--soft); border-radius: 2px; margin-bottom: 16px; overflow: hidden; }
+.ob-progress i { display: block; height: 100%; background: var(--accent); transition: width 0.25s; }
+.ob-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; }
+button.choice { display: grid; gap: 2px; text-align: left; padding: 12px 14px; min-height: 64px; }
+button.choice[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.num, .stat strong, .set-row, .timer-time, .macro-line { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

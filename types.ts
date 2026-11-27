@@ -195,6 +195,10 @@ export interface Settings {
   /** Uhrzeiten für Kalender-Erinnerungen (HH:MM). */
   remindWeigh: string;
   remindTraining: string;
+  /** Ersteinrichtung abgeschlossen oder übersprungen. */
+  onboarded: boolean;
+  /** Datum des letzten Exports ('' = noch nie). */
+  lastExport: ISODate | '';
 }
 
 export type Goal = 'gain' | 'maintain' | 'cut';
@@ -241,6 +245,8 @@ export const DEFAULT_SETTINGS: Settings = {
   checkinDay: 0,
   remindWeigh: '07:00',
   remindTraining: '17:30',
+  onboarded: false,
+  lastExport: '',
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */

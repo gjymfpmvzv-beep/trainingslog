@@ -5,6 +5,7 @@ import { estimate1RM, lastSession, phaseFor, progressionHint, weekNumber } from 
 import { FEEDBACK_QUESTIONS, MUSCLE_LABELS, distributeSets, isLastOfMuscle, mesoOf, muscleFor, setAdjustments, setDelta } from './feedback';
 import { formatDay, todayISO } from './dates';
 import { checkinDue } from './energy';
+import { backupDue } from './setup';
 import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
 import { Modal } from './Modal';
 import { restTimer } from './restTimer';
@@ -437,10 +438,12 @@ function TodayHints({ today, settings }: { today: string; settings: Settings }) 
   const body = useLiveQuery(() => db.body.get(today), [today]);
   const last = useLiveQuery(() => db.checkins.orderBy('date').last(), []);
   const loaded = useLiveQuery(() => db.checkins.count(), []);
+  const hasData = useLiveQuery(async () => (await db.sets.count()) > 0, []);
   const [w, setW] = useState('');
   const weighed = body?.weight !== undefined;
   const due = loaded !== undefined && checkinDue(last, today, settings.checkinDay);
-  if (weighed && !due) return null;
+  const backup = backupDue(settings.lastExport, today, Boolean(hasData));
+  if (weighed && !due && !backup) return null;
 
   const save = async () => {
     const v = Number.parseFloat(w.replace(',', '.'));
@@ -470,6 +473,7 @@ function TodayHints({ today, settings }: { today: string; settings: Settings }) 
           Wochen-Check-in ist fällig → Verbrauch und Kalorienziel prüfen
         </button>
       )}
+      {backup && <button onClick={() => (location.hash = '#einstellungen')}>Zeit für eine Sicherung deiner Daten → Mehr → Daten</button>}
     </div>
   );
 }

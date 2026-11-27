@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { ensureTemplates, getSettings } from './db';
+import { db, ensureTemplates, getSettings } from './db';
+import { Onboarding } from './Onboarding';
 import { NutritionScreen } from './NutritionScreen';
 import { PlanEditor } from './PlanEditor';
 import { ProgressScreen } from './ProgressScreen';
@@ -13,11 +14,11 @@ import { WeekScreen } from './WeekScreen';
 import { formatSeconds } from './workout';
 
 const TABS = [
-  { id: 'training', label: 'Training' },
-  { id: 'essen', label: 'Ernährung' },
-  { id: 'fortschritt', label: 'Fortschritt' },
-  { id: 'woche', label: 'Woche' },
-  { id: 'einstellungen', label: 'Mehr' },
+  { id: 'training', label: 'Training', icon: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12' },
+  { id: 'essen', label: 'Ernährung', icon: 'M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10' },
+  { id: 'fortschritt', label: 'Fortschritt', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+  { id: 'woche', label: 'Woche', icon: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5' },
+  { id: 'einstellungen', label: 'Mehr', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'] | 'plan';
 
@@ -29,6 +30,12 @@ const readHash = (): TabId => {
 export default function App() {
   const [tab, setTab] = useState<TabId>(readHash);
   const settings = useLiveQuery(getSettings, [], DEFAULT_SETTINGS);
+  const boot = useLiveQuery(async () => ({
+    stored: await db.settings.get('main'),
+    data: (await db.sets.count()) + (await db.meals.count()),
+  }));
+  const [forceSetup, setForceSetup] = useState(false);
+  const needsSetup = forceSetup || (boot !== undefined && !boot.stored?.onboarded && boot.data === 0);
 
   useEffect(() => {
     void ensureTemplates();
@@ -49,6 +56,20 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
+  if (boot === undefined) return null;
+  if (needsSetup)
+    return (
+      <main>
+        <Onboarding
+          settings={settings}
+          onDone={() => {
+            setForceSetup(false);
+            go('training');
+          }}
+        />
+      </main>
+    );
+
   return (
     <>
       <main>
@@ -57,7 +78,9 @@ export default function App() {
         {tab === 'essen' && <NutritionScreen settings={settings} />}
         {tab === 'fortschritt' && <ProgressScreen settings={settings} />}
         {tab === 'woche' && <WeekScreen settings={settings} />}
-        {tab === 'einstellungen' && <SettingsScreen settings={settings} onEditPlan={() => go('plan')} />}
+        {tab === 'einstellungen' && (
+          <SettingsScreen settings={settings} onEditPlan={() => go('plan')} onRestartSetup={() => setForceSetup(true)} />
+        )}
       </main>
       <RestTimerBar />
       <Toast />
@@ -68,7 +91,10 @@ export default function App() {
             aria-current={tab === t.id || (t.id === 'training' && tab === 'plan') ? 'page' : undefined}
             onClick={() => go(t.id)}
           >
-            {t.label}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={t.icon} />
+            </svg>
+            <span>{t.label}</span>
           </button>
         ))}
       </nav>

@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { applyImport, db, deleteAllData, exportAll, saveSettings } from './db';
 import { carbsForTarget, kcalFromMacros } from './calc';
-import { todayISO } from './dates';
+import { formatDay, todayISO } from './dates';
+import { APP_VERSION, mealsCsv, setsCsv } from './setup';
 import { ImportError, parseImport } from './importParser';
 import type { ProgressionMode, Settings, Theme } from './types';
 import { Card, fmt } from './components';
@@ -10,7 +11,15 @@ import { ProfileCard, ReminderCard } from './ProfileCards';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
-export function SettingsScreen({ settings, onEditPlan }: { settings: Settings; onEditPlan: () => void }) {
+export function SettingsScreen({
+  settings,
+  onEditPlan,
+  onRestartSetup,
+}: {
+  settings: Settings;
+  onEditPlan: () => void;
+  onRestartSetup: () => void;
+}) {
   const [form, setForm] = useState(settings);
   const [status, setStatus] = useState<Status>(null);
   const [paste, setPaste] = useState('');
@@ -64,7 +73,19 @@ export function SettingsScreen({ settings, onEditPlan }: { settings: Settings; o
     const a = Object.assign(document.createElement('a'), { href: url, download: `trainingslog-${todayISO()}.json` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setStatus({ kind: 'ok', text: 'Export erstellt.' });
+    await saveSettings({ lastExport: todayISO() });
+    setStatus({ kind: 'ok', text: 'Export erstellt. Leg die Datei an einem sicheren Ort ab, z. B. in iCloud Drive.' });
+  };
+
+  const downloadCsv = async (kind: 'sets' | 'meals') => {
+    const csv = kind === 'sets' ? setsCsv(await db.sets.toArray()) : mealsCsv(await db.meals.toArray());
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), {
+      href: url,
+      download: `trainingslog-${kind === 'sets' ? 'training' : 'ernaehrung'}-${todayISO()}.csv`,
+    });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const sumKcal = kcalFromMacros(form.protein || 0, form.carbs || 0, form.fat || 0);
@@ -158,12 +179,22 @@ export function SettingsScreen({ settings, onEditPlan }: { settings: Settings; o
           Gespeichert auf diesem Gerät: {counts?.sets ?? 0} Sätze, {counts?.meals ?? 0} Mahlzeiten, {counts?.body ?? 0}{' '}
           Messungen. Exportiere regelmäßig als Sicherung.
         </p>
+        <p className="muted small">
+          {settings.lastExport ? `Letzte Sicherung: ${formatDay(settings.lastExport)}.` : 'Noch keine Sicherung gemacht.'} Safari kann Daten von Web-Apps löschen,
+          wenn das iPhone wenig Speicher hat – eine Sicherung alle zwei Wochen schützt davor.
+        </p>
         <div className="button-row">
-          <button onClick={download}>Exportieren</button>
+          <button className="primary" onClick={download}>
+            Sicherung exportieren
+          </button>
           <label className="button">
             Datei importieren
             <input type="file" accept="application/json,.json,.txt" onChange={onFile} hidden />
           </label>
+        </div>
+        <div className="button-row">
+          <button onClick={() => downloadCsv('sets')}>Training als CSV</button>
+          <button onClick={() => downloadCsv('meals')}>Ernährung als CSV</button>
         </div>
         <label>
           Oder Export-Text einfügen (auch aus der alten Version)
@@ -172,6 +203,18 @@ export function SettingsScreen({ settings, onEditPlan }: { settings: Settings; o
         <button disabled={!paste.trim()} onClick={() => runImport(paste)}>
           Text importieren
         </button>
+      </Card>
+
+      <Card title="Einrichtung">
+        <p className="muted">Ziel, Startwerte und Trainingstage neu festlegen. Deine Daten bleiben erhalten.</p>
+        <button onClick={onRestartSetup}>Einrichtung erneut starten</button>
+      </Card>
+
+      <Card title="Über die App">
+        <p className="muted small">
+          Trainingslog · Version {APP_VERSION} · Daten nur auf diesem Gerät, keine Tracker, keine Werbung. Übungen: free-exercise-db (Public Domain).
+          Lebensmittel: Open Food Facts (ODbL). Keine medizinische Beratung – bei Schmerzen oder Beschwerden bitte ärztlich abklären.
+        </p>
       </Card>
 
       <Card title="Alle Daten löschen">
