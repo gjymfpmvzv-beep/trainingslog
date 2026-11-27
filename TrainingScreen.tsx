@@ -4,6 +4,7 @@ import { db, patchDay } from './db';
 import { estimate1RM, lastSession, phaseFor, progressionHint, weekNumber } from './calc';
 import { FEEDBACK_QUESTIONS, MUSCLE_LABELS, distributeSets, isLastOfMuscle, mesoOf, muscleFor, setAdjustments, setDelta } from './feedback';
 import { formatDay, todayISO } from './dates';
+import { checkinDue } from './energy';
 import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
 import { Modal } from './Modal';
 import { restTimer } from './restTimer';
@@ -46,6 +47,7 @@ export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; o
           Plan bearbeiten
         </button>
       </header>
+      <TodayHints today={today} settings={settings} />
       <Card tone="hero">
         <p className="eyebrow">{phase.title}</p>
         <h1>{template ? template.name : 'Ruhetag'}</h1>
@@ -427,5 +429,47 @@ function FeedbackCard({
       </button>
       {!active && <p className="muted">Wirkt in den Aufbauwochen (3–5 und 7–11). Bis dahin wird es nur gesammelt.</p>}
     </section>
+  );
+}
+
+/** Kleine Hinweise für heute: wiegen und Check-in. Ohne Druck, verschwinden nach dem Erledigen. */
+function TodayHints({ today, settings }: { today: string; settings: Settings }) {
+  const body = useLiveQuery(() => db.body.get(today), [today]);
+  const last = useLiveQuery(() => db.checkins.orderBy('date').last(), []);
+  const loaded = useLiveQuery(() => db.checkins.count(), []);
+  const [w, setW] = useState('');
+  const weighed = body?.weight !== undefined;
+  const due = loaded !== undefined && checkinDue(last, today, settings.checkinDay);
+  if (weighed && !due) return null;
+
+  const save = async () => {
+    const v = Number.parseFloat(w.replace(',', '.'));
+    if (!Number.isFinite(v) || v < 20 || v > 400) return toast('Gewicht in kg eintragen');
+    await db.body.put({ date: today, weight: v, measures: body?.measures ?? {} });
+    toast(`${fmt(v, 1)} kg gespeichert`);
+  };
+
+  return (
+    <div className="today-hints">
+      {!weighed && (
+        <form
+          className="search-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <input inputMode="decimal" placeholder="Heute gewogen? kg eintragen" aria-label="Gewicht heute in kg" value={w} onChange={(e) => setW(e.target.value)} />
+          <button type="submit" disabled={!w}>
+            Speichern
+          </button>
+        </form>
+      )}
+      {due && (
+        <button onClick={() => (location.hash = '#woche')}>
+          Wochen-Check-in ist fällig → Verbrauch und Kalorienziel prüfen
+        </button>
+      )}
+    </div>
   );
 }

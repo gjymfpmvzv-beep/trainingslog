@@ -375,3 +375,10 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-
 .photo-compare select { margin: 4px 0 0; min-height: 36px; font-size: 13px; padding: 2px 6px; }
 .mini-chart .grid, .bodymap .grid { stroke: currentColor; opacity: 0.12; }
 .mini-chart .axis, .bodymap .axis { fill: var(--muted); font-size: 11px; }
+
+/* Phase 5: Check-in und Erinnerungen */
+.check-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink); font-size: 15px; }
+.check-row input[type='checkbox'] { width: 22px; height: 22px; min-height: 0; margin: 0; }
+.check-row input[type='time'] { width: auto; margin: 0; min-height: 40px; }
+.today-hints { display: grid; gap: 6px; margin-bottom: 12px; }
+.today-hints button { text-align: left; font-size: 14px; min-height: 44px; }

@@ -1,31 +1,57 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, saveSettings } from './db';
-import { carbsForTarget, weekReview } from './calc';
-import { addDays, todayISO } from './dates';
-import type { Settings } from './types';
+import { carbsForTarget, weekReview, weightTrend } from './calc';
+import { addDays, formatDay, todayISO } from './dates';
+import { checkinDue, confidenceLabel, estimateTdee, formulaTdee, goalOffset, targetKcal } from './energy';
+import { WEEKDAY_NAMES } from './reminders';
+import type { CheckIn, Settings } from './types';
 import { Card, Stat, fmt } from './components';
+import { toast } from './toast';
+
+const GOAL_TEXT = { gain: 'Aufbau', maintain: 'Halten', cut: 'Definition' } as const;
 
 export function WeekScreen({ settings }: { settings: Settings }) {
   const today = todayISO();
-  const from = addDays(today, -20);
   const data = useLiveQuery(
     async () => ({
       sets: await db.sets.where('date').between(addDays(today, -6), today, true, true).toArray(),
-      meals: await db.meals.where('date').between(addDays(today, -6), today, true, true).toArray(),
-      body: await db.body.where('date').between(from, today, true, true).toArray(),
+      meals: await db.meals.where('date').between(addDays(today, -30), today, true, true).toArray(),
+      body: await db.body.where('date').between(addDays(today, -60), today, true, true).toArray(),
+      checkins: await db.checkins.orderBy('date').toArray(),
     }),
-    [today, from],
+    [today],
   );
 
   if (!data) return null;
   const weights = data.body.flatMap((b) => (b.weight !== undefined ? [{ date: b.date, weight: b.weight }] : []));
   const planned = Object.values(settings.schedule).filter(Boolean).length || 4;
-  const r = weekReview({ today, sets: data.sets, meals: data.meals, weights, settings, plannedTrainings: planned });
+  const weekMeals = data.meals.filter((m) => m.date >= addDays(today, -6));
+  const r = weekReview({ today, sets: data.sets, meals: weekMeals, weights, settings, plannedTrainings: planned });
+  // Kalorien-Anpassung übernimmt jetzt der Check-in; hier nur die übrigen Hinweise.
+  const recs = r.recommendations.filter((t) => !/^(Gewicht stagniert|Zunahme zu schnell|Tempo passt)/.test(t));
+
+  const trend = weightTrend(weights);
+  const currentWeight = trend[trend.length - 1]?.trend ?? 88;
+  const last = data.checkins[data.checkins.length - 1];
+  const prior = last?.tdee ?? formulaTdee(settings, currentWeight, today);
+  const est = estimateTdee({ today, meals: data.meals, weights, prior });
+  const newKcal = targetKcal(est.tdee, settings.goal, settings.rate);
+  const due = checkinDue(last, today, settings.checkinDay);
 
   const apply = async () => {
-    const kcal = settings.kcal + r.kcalAdjustment;
-    await saveSettings({ kcal, carbs: carbsForTarget(kcal, settings.protein, settings.fat) });
+    const entry: CheckIn = {
+      date: today,
+      tdee: est.tdee,
+      kcal: newKcal,
+      trend: Math.round(currentWeight * 10) / 10,
+      ...(est.intakeAvg !== null ? { intakeAvg: Math.round(est.intakeAvg) } : {}),
+    };
+    await db.checkins.put(entry);
+    await saveSettings({ kcal: newKcal, carbs: carbsForTarget(newKcal, settings.protein, settings.fat) });
+    toast(`Neues Ziel: ${fmt(newKcal)} kcal`);
   };
+
+  const offset = goalOffset(settings.goal, settings.rate);
 
   return (
     <>
@@ -36,30 +62,71 @@ export function WeekScreen({ settings }: { settings: Settings }) {
         </h1>
         <p className="hero-sub">Essen an {r.loggedFoodDays} von 7 Tagen eingetragen</p>
       </Card>
+
+      <Card title={due ? 'Wochen-Check-in fällig' : 'Wochen-Check-in'}>
+        <div className="stats">
+          <Stat label="Geschätzter Verbrauch" value={`${fmt(est.tdee)} kcal`} />
+          <Stat label="Neues Ziel" value={`${fmt(newKcal)} kcal`} />
+          <Stat label="Aktuelles Ziel" value={`${fmt(settings.kcal)} kcal`} />
+          <Stat label="Sicherheit" value={confidenceLabel(est.confidence)} />
+        </div>
+        <p className="muted small">
+          Ziel {GOAL_TEXT[settings.goal]}
+          {settings.goal !== 'maintain' && `, ${fmt(settings.rate, 2)} kg pro Woche (${offset > 0 ? '+' : ''}${fmt(offset)} kcal/Tag)`}. Grundlage: letzte{' '}
+          {est.windowDays} Tage, {est.loggedDays} Tage mit Essen, {est.weighIns} Wiegungen
+          {est.trendChange !== null && `, Trend ${est.trendChange >= 0 ? '+' : ''}${fmt(est.trendChange, 2)} kg`}
+          {est.intakeAvg !== null && `, Ø ${fmt(est.intakeAvg)} kcal gegessen`}.
+        </p>
+        {est.confidence < 0.35 && (
+          <p className="muted small">
+            Noch wenig Daten: Die Schätzung stützt sich vor allem auf {last ? 'den letzten Check-in' : 'die Formel aus deinem Profil (Mehr → Profil)'}. Je mehr Tage
+            du Essen einträgst und dich wiegst (ideal täglich), desto genauer wird sie. Tage unter 800 kcal zählen als unvollständig und werden ignoriert.
+          </p>
+        )}
+        <button className={due ? 'primary block' : 'block'} disabled={newKcal === settings.kcal && !due} onClick={apply}>
+          {newKcal === settings.kcal ? 'Check-in speichern (Ziel bleibt)' : `Übernehmen: ${fmt(newKcal)} kcal`}
+        </button>
+        <p className="muted small">
+          Check-in-Tag: {WEEKDAY_NAMES[settings.checkinDay]}
+          {last ? ` · letzter am ${formatDay(last.date)}` : ''}. Pro Check-in ändert sich der Verbrauch um höchstens 350 kcal.
+        </p>
+      </Card>
+
       <Card>
         <div className="stats">
           <Stat label="Ø kcal" value={fmt(r.avgKcal)} />
           <Stat label="Ø Protein" value={r.avgProtein === null ? '–' : `${fmt(r.avgProtein)} g`} />
-          <Stat
-            label="Trend pro Woche"
-            value={r.trendChange === null ? '–' : `${r.trendChange >= 0 ? '+' : ''}${fmt(r.trendChange, 2)} kg`}
-          />
+          <Stat label="Trend pro Woche" value={r.trendChange === null ? '–' : `${r.trendChange >= 0 ? '+' : ''}${fmt(r.trendChange, 2)} kg`} />
           <Stat label="Ziel" value={`${fmt(settings.kcal)} kcal`} />
         </div>
       </Card>
-      <Card title="Empfehlung">
-        <ul className="recs">
-          {r.recommendations.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
-        {r.kcalAdjustment !== 0 && (
-          <button className="primary" onClick={apply}>
-            Übernehmen: {r.kcalAdjustment > 0 ? '+' : ''}
-            {r.kcalAdjustment} kcal
-          </button>
-        )}
-      </Card>
+      {recs.length > 0 && (
+        <Card title="Hinweise">
+          <ul className="recs">
+            {recs.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {data.checkins.length > 1 && (
+        <Card title="Bisherige Check-ins">
+          <table>
+            <tbody>
+              {[...data.checkins]
+                .reverse()
+                .slice(0, 8)
+                .map((c) => (
+                  <tr key={c.date}>
+                    <td>{formatDay(c.date)}</td>
+                    <td className="num">{fmt(c.tdee)} kcal Verbrauch</td>
+                    <td className="num">Ziel {fmt(c.kcal)}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
     </>
   );
 }

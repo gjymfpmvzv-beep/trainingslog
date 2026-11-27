@@ -181,6 +181,33 @@ export interface Settings {
   /** Verfügbare Scheiben in kg (je eine Größe, beliebig oft vorhanden). */
   plates: number[];
   progression: ProgressionMode;
+  /** Profil für die Startschätzung des Verbrauchs. */
+  sex: 'm' | 'f';
+  birthYear: number;
+  heightCm: number;
+  /** Aktivitätsfaktor (1,2 kaum aktiv … 1,9 sehr aktiv). */
+  activity: number;
+  goal: Goal;
+  /** Gewünschtes Tempo in kg pro Woche (positiv, Richtung kommt aus dem Ziel). */
+  rate: number;
+  /** Wochentag des Check-ins: '0' Sonntag … '6' Samstag. */
+  checkinDay: number;
+  /** Uhrzeiten für Kalender-Erinnerungen (HH:MM). */
+  remindWeigh: string;
+  remindTraining: string;
+}
+
+export type Goal = 'gain' | 'maintain' | 'cut';
+
+/** Ergebnis eines Wochen-Check-ins. */
+export interface CheckIn {
+  date: ISODate;
+  /** Geschätzter Tagesverbrauch in kcal. */
+  tdee: number;
+  /** Neues Kalorienziel. */
+  kcal: number;
+  trend?: number;
+  intakeAvg?: number;
 }
 
 export const DEFAULT_SCHEDULE: WeekSchedule = {
@@ -205,6 +232,15 @@ export const DEFAULT_SETTINGS: Settings = {
   barWeight: 20,
   plates: [25, 20, 15, 10, 5, 2.5, 1.25],
   progression: 'reps',
+  sex: 'm',
+  birthYear: 1994,
+  heightCm: 190,
+  activity: 1.55,
+  goal: 'gain',
+  rate: 0.25,
+  checkinDay: 0,
+  remindWeigh: '07:00',
+  remindTraining: '17:30',
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */
@@ -220,5 +256,6 @@ export interface ImportBundle {
   feedback?: MuscleFeedback[];
   foods?: Food[];
   recipes?: Recipe[];
+  checkins?: CheckIn[];
   warnings: string[];
 }

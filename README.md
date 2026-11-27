@@ -11,7 +11,7 @@ Persönliche Trainings- und Ernährungs-App als PWA. Läuft offline, alle Daten 
 | 2.5 | Feedback nach dem Training (Pump, Muskelkater, Belastung) passt Sätze pro Muskelgruppe an; Progression „Wiederholungen zuerst“ oder „Gewicht zuerst“ | ✅ |
 | 3 | Ernährung: Suche und Barcode-Scan (Open Food Facts), Favoriten, eigene Lebensmittel, Rezepte mit Foto, Häufig-Liste, Vortag kopieren, Schnelleintrag | ✅ |
 | 4 | Fortschritt: Körpergrafik, Sätze pro Muskelgruppe, Muskelverteilung, Hauptübungen mit Kraftverlauf, Monatsbericht, Kalender mit Wochen-Serie, Messungen, Fortschrittsfotos, Übungsbibliothek mit Filtern | ✅ |
-| 5 | Wöchentlicher Check-in mit Kalorien-Anpassung, Erinnerungen, Streaks | offen |
+| 5 | Wochen-Check-in mit Verbrauchsschätzung aus Gewichtstrend und Essen, Profil und Ziel, Erinnerungen über den iPhone-Kalender, Tageshinweise | ✅ |
 | 6 | Onboarding, Feinschliff, Barrierefreiheit | offen |
 
 ## Technik

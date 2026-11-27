@@ -6,6 +6,7 @@ import { todayISO } from './dates';
 import { ImportError, parseImport } from './importParser';
 import type { ProgressionMode, Settings, Theme } from './types';
 import { Card, fmt } from './components';
+import { ProfileCard, ReminderCard } from './ProfileCards';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -115,6 +116,9 @@ export function SettingsScreen({ settings, onEditPlan }: { settings: Settings; o
           </button>
         </form>
       </Card>
+
+      <ProfileCard settings={settings} />
+      <ReminderCard settings={settings} />
 
       <Card title="Trainingsplan">
         <p className="muted">Einheiten, Übungen, Sätze, Wiederholungen, Pausen und Wochenplan anpassen.</p>

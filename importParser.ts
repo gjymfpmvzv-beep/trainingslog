@@ -3,6 +3,7 @@ import {
   MEASURE_KEYS,
   MUSCLES,
   type BodyEntry,
+  type CheckIn,
   type Food,
   type Level,
   type Muscle,
@@ -235,6 +236,22 @@ function parseV2(raw: Obj, now: number): ImportBundle {
     const bar = toNum(st.barWeight);
     if (bar !== undefined && bar >= 0 && bar <= 50) b.settings = { ...b.settings, barWeight: bar };
     if (st.progression === 'reps' || st.progression === 'weight') b.settings = { ...b.settings, progression: st.progression };
+    if (st.goal === 'gain' || st.goal === 'maintain' || st.goal === 'cut') b.settings = { ...b.settings, goal: st.goal };
+    if (st.sex === 'm' || st.sex === 'f') b.settings = { ...b.settings, sex: st.sex };
+    const ranged = (v: unknown, min: number, max: number) => {
+      const n = toNum(v);
+      return n !== undefined && n >= min && n <= max ? n : undefined;
+    };
+    const rate = ranged(st.rate, 0, 1.5), by = ranged(st.birthYear, 1920, 2020), hc = ranged(st.heightCm, 100, 250);
+    const act = ranged(st.activity, 1, 2.5), cd = ranged(st.checkinDay, 0, 6);
+    if (rate !== undefined) b.settings = { ...b.settings, rate };
+    if (by !== undefined) b.settings = { ...b.settings, birthYear: Math.round(by) };
+    if (hc !== undefined) b.settings = { ...b.settings, heightCm: Math.round(hc) };
+    if (act !== undefined) b.settings = { ...b.settings, activity: act };
+    if (cd !== undefined) b.settings = { ...b.settings, checkinDay: Math.round(cd) };
+    const hhmm = (v: unknown) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined);
+    if (hhmm(st.remindWeigh)) b.settings = { ...b.settings, remindWeigh: hhmm(st.remindWeigh)! };
+    if (hhmm(st.remindTraining)) b.settings = { ...b.settings, remindTraining: hhmm(st.remindTraining)! };
     const plates = list(st.plates).map(toNum).filter((p): p is number => p !== undefined && p > 0 && p <= 50);
     if (plates.length) b.settings = { ...b.settings, plates };
   }
@@ -324,6 +341,14 @@ function parseV2(raw: Obj, now: number): ImportBundle {
   });
   if (recipes.length) b.recipes = recipes;
 
+  const checkins = list(raw.checkins).flatMap((c): CheckIn[] => {
+    if (!isObj(c) || !isISODate(c.date)) return [];
+    const tdee = toNum(c.tdee), kcal = toNum(c.kcal), trend = toNum(c.trend), intakeAvg = toNum(c.intakeAvg);
+    if (tdee === undefined || kcal === undefined || tdee < 800 || tdee > 8000 || kcal < 800 || kcal > 8000) return [];
+    return [{ date: c.date, tdee, kcal, ...(trend !== undefined ? { trend } : {}), ...(intakeAvg !== undefined ? { intakeAvg } : {}) }];
+  });
+  if (checkins.length) b.checkins = checkins;
+
   b.dates = [...dates];
   return b;
 }
@@ -372,7 +397,7 @@ export function parseImport(input: string, now = Date.now()): ImportBundle {
   else throw new ImportError('Das ist kein Export aus „Mein Trainingslog“.');
 
   bundle.dates.sort();
-  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates && !bundle.feedback && !bundle.foods && !bundle.recipes;
+  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates && !bundle.feedback && !bundle.foods && !bundle.recipes && !bundle.checkins;
   if (empty && !bundle.settings) throw new ImportError('Der Export enthält keine Daten.');
   return bundle;
 }
