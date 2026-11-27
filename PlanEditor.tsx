@@ -5,7 +5,8 @@ import { ExercisePicker } from './ExerciseSheets';
 import { newExercise } from './plan';
 import { toast } from './toast';
 import { Card } from './components';
-import type { Settings, TemplateExercise, WorkoutTemplate } from './types';
+import { MUSCLE_LABELS, muscleFor } from './feedback';
+import { MUSCLES, type Muscle, type Settings, type TemplateExercise, type WorkoutTemplate } from './types';
 import { copyTemplate, formatSeconds, move } from './workout';
 
 const WEEKDAYS: [string, string][] = [
@@ -234,6 +235,25 @@ function TemplateEditor({ template, onCopy, onDelete }: { template: WorkoutTempl
                 onCommit={(v) => patchEx(ex.id, { restSec: v })}
               />
             </div>
+            <label>
+              Muskelgruppe (für Feedback)
+              <select
+                value={ex.muscle ?? ''}
+                onChange={(e) => patchEx(ex.id, { muscle: (e.target.value || undefined) as Muscle | undefined })}
+              >
+                <option value="">
+                  Automatisch{(() => {
+                    const m = muscleFor({ name: ex.name, search: ex.search });
+                    return m ? ` (${MUSCLE_LABELS[m]})` : ' (keine)';
+                  })()}
+                </option>
+                {MUSCLES.map((m) => (
+                  <option key={m} value={m}>
+                    {MUSCLE_LABELS[m]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Hinweis (optional)
               <input

@@ -1,10 +1,13 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 import {
   DEFAULT_SETTINGS,
   type BodyEntry,
   type DayInfo,
   type ImportBundle,
+  type Food,
   type Meal,
+  type MuscleFeedback,
+  type Recipe,
   type Settings,
   type WorkoutSet,
   type WorkoutTemplate,
@@ -19,6 +22,9 @@ class AppDB extends Dexie {
   days!: EntityTable<DayInfo, 'date'>;
   settings!: EntityTable<Settings, 'id'>;
   templates!: EntityTable<WorkoutTemplate, 'id'>;
+  feedback!: Table<MuscleFeedback, [string, string]>;
+  foods!: EntityTable<Food, 'code'>;
+  recipes!: EntityTable<Recipe, 'id'>;
 
   constructor() {
     super('trainingslog');
@@ -31,6 +37,10 @@ class AppDB extends Dexie {
     });
     // Version 2: editierbare Trainingseinheiten.
     this.version(2).stores({ templates: 'id, order' });
+    // Version 3: Feedback pro Muskelgruppe und Tag.
+    this.version(3).stores({ feedback: '[date+muscle], date, muscle' });
+    // Version 4: gespeicherte Lebensmittel und eigene Rezepte.
+    this.version(4).stores({ foods: 'code, name, updatedAt', recipes: 'id, name, updatedAt' });
     this.on('populate', (tx) => {
       return tx.table('templates').bulkAdd(DEFAULT_TEMPLATES);
     });
@@ -64,8 +74,11 @@ export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promis
 
 /** Schreibt einen Import. Sätze und Mahlzeiten der importierten Tage werden ersetzt, nicht verdoppelt. */
 export async function applyImport(b: ImportBundle) {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes], async () => {
     if (b.templates?.length) await db.templates.bulkPut(b.templates);
+    if (b.feedback?.length) await db.feedback.bulkPut(b.feedback);
+    if (b.foods?.length) await db.foods.bulkPut(b.foods);
+    if (b.recipes?.length) await db.recipes.bulkPut(b.recipes);
     if (b.dates.length) {
       await db.sets.where('date').anyOf(b.dates).delete();
       await db.meals.where('date').anyOf(b.dates).delete();
@@ -81,13 +94,16 @@ export async function applyImport(b: ImportBundle) {
 
 /** Vollständiger Export (format 2), wieder importierbar. */
 export async function exportAll(): Promise<string> {
-  const [sets, meals, body, days, settings, templates] = await Promise.all([
+  const [sets, meals, body, days, settings, templates, feedback, foods, recipes] = await Promise.all([
     db.sets.toArray(),
     db.meals.toArray(),
     db.body.toArray(),
     db.days.toArray(),
     getSettings(),
     db.templates.orderBy('order').toArray(),
+    db.feedback.toArray(),
+    db.foods.toArray(),
+    db.recipes.toArray(),
   ]);
   const strip = <T extends { id?: number }>(rows: T[]) => rows.map(({ id: _id, ...rest }) => rest);
   return JSON.stringify(
@@ -101,6 +117,10 @@ export async function exportAll(): Promise<string> {
       body,
       days,
       templates,
+      feedback,
+      // Aus Open Food Facts nur Favoriten exportieren, eigene Lebensmittel immer.
+      foods: foods.filter((f) => f.source === 'own' || f.favorite),
+      recipes,
     },
     null,
     2,
@@ -108,8 +128,17 @@ export async function exportAll(): Promise<string> {
 }
 
 export async function deleteAllData(): Promise<void> {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates], async () => {
-    await Promise.all([db.sets.clear(), db.meals.clear(), db.body.clear(), db.days.clear(), db.settings.clear()]);
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes], async () => {
+    await Promise.all([
+      db.sets.clear(),
+      db.meals.clear(),
+      db.body.clear(),
+      db.days.clear(),
+      db.settings.clear(),
+      db.feedback.clear(),
+      db.foods.clear(),
+      db.recipes.clear(),
+    ]);
     await db.templates.clear();
     await db.templates.bulkPut(DEFAULT_TEMPLATES);
   });

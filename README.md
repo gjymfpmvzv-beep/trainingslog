@@ -8,7 +8,8 @@ Persönliche Trainings- und Ernährungs-App als PWA. Läuft offline, alle Daten 
 |---|---|---|
 | 1 | Grundgerüst, Navigation, Datenmodell, Import/Export, Tests, CI | ✅ |
 | 2 | Workout-Logging, Pausen-Timer, Übungsbibliothek, Progression, Plate-Rechner, Plan-Editor | ✅ |
-| 3 | Ernährung: Suche und Barcode (Open Food Facts), Rezepte, Favoriten | offen |
+| 2.5 | Feedback nach dem Training (Pump, Muskelkater, Belastung) passt Sätze pro Muskelgruppe an; Progression „Wiederholungen zuerst“ oder „Gewicht zuerst“ | ✅ |
+| 3 | Ernährung: Suche und Barcode-Scan (Open Food Facts), Favoriten, eigene Lebensmittel, Rezepte mit Foto, Häufig-Liste, Vortag kopieren, Schnelleintrag | ✅ |
 | 4 | Gewicht und Maße eintragen, Fotos, Diagramme | offen |
 | 5 | Wöchentlicher Check-in mit Kalorien-Anpassung, Erinnerungen, Streaks | offen |
 | 6 | Onboarding, Feinschliff, Barrierefreiheit | offen |
@@ -68,3 +69,7 @@ Bilder und Anleitungen stammen aus [free-exercise-db](https://github.com/yuhonas
 ## Lizenz
 
 MIT
+
+## Lebensmitteldaten
+
+Lebensmittel und Barcodes kommen aus [Open Food Facts](https://world.openfoodfacts.org) und stehen unter der [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). Die Werte werden von Freiwilligen gepflegt und können fehlerhaft sein. Der Barcode-Scanner nutzt [barcode-detector](https://github.com/Sec-ant/barcode-detector) (MIT, ZXing-C++ als WebAssembly).

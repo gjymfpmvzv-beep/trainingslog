@@ -67,7 +67,7 @@ export function ProgressScreen() {
           <Empty>Erscheint nach dem ersten Training.</Empty>
         )}
       </Card>
-      <Upcoming>Eintragen, Fortschrittsfotos und Kraftverlauf pro Übung kommen in Phase 4.</Upcoming>
+      <Upcoming>Eintragen, Fortschrittsfotos, Muskel-Grafik, Kalender und Kraftverlauf pro Übung kommen in Phase 4.</Upcoming>
     </>
   );
 }

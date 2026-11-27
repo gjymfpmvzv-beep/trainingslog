@@ -1,7 +1,15 @@
 import { isISODate } from './dates';
 import {
   MEASURE_KEYS,
+  MUSCLES,
   type BodyEntry,
+  type Food,
+  type Level,
+  type Muscle,
+  type MuscleFeedback,
+  type Per100,
+  type Recipe,
+  type RecipeItem,
   type ImportBundle,
   type MeasureKey,
   type Settings,
@@ -187,6 +195,8 @@ function parseV2(raw: Obj, now: number): ImportBundle {
       ...(grams !== undefined ? { grams } : {}),
       source: 'import',
       createdAt: toNum(m.createdAt) ?? now + order++,
+      ...(text(m.foodCode, 80) ? { foodCode: text(m.foodCode, 80) } : {}),
+      ...(parsePer100(m.per100) ? { per100: parsePer100(m.per100) } : {}),
     });
   }
 
@@ -224,6 +234,7 @@ function parseV2(raw: Obj, now: number): ImportBundle {
     }
     const bar = toNum(st.barWeight);
     if (bar !== undefined && bar >= 0 && bar <= 50) b.settings = { ...b.settings, barWeight: bar };
+    if (st.progression === 'reps' || st.progression === 'weight') b.settings = { ...b.settings, progression: st.progression };
     const plates = list(st.plates).map(toNum).filter((p): p is number => p !== undefined && p > 0 && p <= 50);
     if (plates.length) b.settings = { ...b.settings, plates };
   }
@@ -249,6 +260,7 @@ function parseV2(raw: Obj, now: number): ImportBundle {
           restSec: clampInt(e.restSec, 0, 900, 90),
           ...(search ? { search } : {}),
           ...(note ? { note } : {}),
+          ...(isMuscle(e.muscle) ? { muscle: e.muscle } : {}),
         },
       ];
     });
@@ -256,9 +268,75 @@ function parseV2(raw: Obj, now: number): ImportBundle {
   });
   if (templates.length) b.templates = templates;
 
+  const feedback = list(raw.feedback).flatMap((f): MuscleFeedback[] => {
+    if (!isObj(f) || !isISODate(f.date) || !isMuscle(f.muscle)) return [];
+    const lv = (v: unknown): Level | undefined => (v === 0 || v === 1 || v === 2 ? v : undefined);
+    const pump = lv(f.pump), soreness = lv(f.soreness), workload = lv(f.workload);
+    if (pump === undefined || soreness === undefined || workload === undefined) return [];
+    return [{ date: f.date, muscle: f.muscle, pump, soreness, workload }];
+  });
+  if (feedback.length) b.feedback = feedback;
+
+  const foods = list(raw.foods).flatMap((f): Food[] => {
+    if (!isObj(f)) return [];
+    const code = text(f.code, 80), name = text(f.name), per100 = parsePer100(f.per100);
+    if (!code || !name || !per100) return [];
+    const brand = text(f.brand, 60), serving = toNum(f.serving);
+    const image = typeof f.image === 'string' && f.image.startsWith('https://') ? f.image.slice(0, 500) : undefined;
+    return [
+      {
+        code,
+        name,
+        ...(brand ? { brand } : {}),
+        per100,
+        ...(serving && serving > 0 ? { serving } : {}),
+        ...(image ? { image } : {}),
+        source: f.source === 'off' ? 'off' : 'own',
+        ...(f.favorite === true ? { favorite: true } : {}),
+        updatedAt: toNum(f.updatedAt) ?? now,
+      },
+    ];
+  });
+  if (foods.length) b.foods = foods;
+
+  const recipes = list(raw.recipes).flatMap((r): Recipe[] => {
+    if (!isObj(r)) return [];
+    const id = text(r.id, 80), name = text(r.name);
+    if (!id || !name) return [];
+    const items = list(r.items).flatMap((it): RecipeItem[] => {
+      if (!isObj(it)) return [];
+      const n = text(it.name), per100 = parsePer100(it.per100), grams = toNum(it.grams);
+      return n && per100 && grams !== undefined && grams > 0 ? [{ code: text(it.code, 80) ?? '', name: n, grams, per100 }] : [];
+    });
+    const photo = typeof r.photo === 'string' && r.photo.startsWith('data:image/') && r.photo.length < 2_000_000 ? r.photo : undefined;
+    const note = text(r.note, 2000);
+    return [
+      {
+        id,
+        name,
+        items,
+        servings: clampInt(r.servings, 1, 50, 1),
+        ...(photo ? { photo } : {}),
+        ...(note ? { note } : {}),
+        updatedAt: toNum(r.updatedAt) ?? now,
+      },
+    ];
+  });
+  if (recipes.length) b.recipes = recipes;
+
   b.dates = [...dates];
   return b;
 }
+
+function parsePer100(v: unknown): Per100 | undefined {
+  if (!isObj(v)) return undefined;
+  const kcal = toNum(v.kcal);
+  if (kcal === undefined || kcal < 0 || kcal > 1000) return undefined;
+  const g = (x: unknown) => Math.max(0, Math.min(100, toNum(x) ?? 0));
+  return { kcal, protein: g(v.protein), carbs: g(v.carbs), fat: g(v.fat) };
+}
+
+const isMuscle = (v: unknown): v is Muscle => typeof v === 'string' && (MUSCLES as readonly string[]).includes(v);
 
 function clampInt(v: unknown, min: number, max: number, fallback: number): number {
   const n = toNum(v);
@@ -294,7 +372,7 @@ export function parseImport(input: string, now = Date.now()): ImportBundle {
   else throw new ImportError('Das ist kein Export aus „Mein Trainingslog“.');
 
   bundle.dates.sort();
-  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates;
+  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates && !bundle.feedback && !bundle.foods && !bundle.recipes;
   if (empty && !bundle.settings) throw new ImportError('Der Export enthält keine Daten.');
   return bundle;
 }

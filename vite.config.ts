@@ -24,6 +24,26 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
+          {
+            // Barcode-Scanner (WebAssembly) nach dem ersten Scan offline verfügbar halten.
+            urlPattern: /^https:\/\/(fastly|cdn)\.jsdelivr\.net\/npm\/zxing-wasm@/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'barcode-scanner',
+              expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 180 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Produktbilder von Open Food Facts.
+            urlPattern: /^https:\/\/images\.openfoodfacts\.org\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'food-images',
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
         ],
       },
       manifest: {

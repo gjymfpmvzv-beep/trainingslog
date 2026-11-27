@@ -80,6 +80,24 @@ describe('parseImport – Plan und Wochenplan', () => {
   });
 });
 
+describe('parseImport – Feedback und Progression', () => {
+  it('liest Feedback und verwirft ungültige Einträge', () => {
+    const b = parseImport(
+      JSON.stringify({
+        format: 2,
+        settings: { progression: 'weight' },
+        feedback: [
+          { date: '2026-12-14', muscle: 'chest', pump: 0, soreness: 0, workload: 1 },
+          { date: '2026-12-14', muscle: 'nase', pump: 0, soreness: 0, workload: 1 },
+          { date: '2026-12-14', muscle: 'back', pump: 5, soreness: 0, workload: 1 },
+        ],
+      }),
+    );
+    expect(b.feedback).toHaveLength(1);
+    expect(b.settings?.progression).toBe('weight');
+  });
+});
+
 describe('parseImport – Fehler', () => {
   it('lehnt kaputtes JSON ab', () => expect(() => parseImport('{')).toThrow(ImportError));
   it('lehnt fremde Formate ab', () => expect(() => parseImport('{"foo":1}')).toThrow(ImportError));

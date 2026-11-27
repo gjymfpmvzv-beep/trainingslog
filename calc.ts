@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from './dates';
-import type { ISODate, Meal, Settings, WorkoutSet } from './types';
+import type { ISODate, Meal, ProgressionMode, Settings, WorkoutSet } from './types';
 
 /** Geschätztes 1RM nach Epley. Bei 1 Wiederholung ist es das Gewicht selbst. */
 export function estimate1RM(weight: number, reps: number): number {
@@ -149,16 +149,26 @@ export function lastSession(
   };
 }
 
-/** Doppelte Progression: erst Wiederholungen, dann Gewicht. */
+/**
+ * Progressionshinweis.
+ * 'reps' (doppelte Progression): erst Wiederholungen bis zum oberen Ende, dann Gewicht.
+ * 'weight': Gewicht steigern, sobald alle Sätze das untere Ende schaffen.
+ */
 export function progressionHint(
   last: WorkoutSet[],
   repRange: [number, number],
   targetSets: number,
+  mode: ProgressionMode = 'reps',
 ): string {
   if (!last.length) return 'Erstes Mal: ein Gewicht wählen, das sich sauber und kontrolliert anfühlt.';
-  const top = repRange[1];
-  const allTop = last.length >= targetSets && last.every((s) => s.reps >= top);
-  return allTop
+  const [min, max] = repRange;
+  const enough = last.length >= targetSets;
+  if (mode === 'weight') {
+    return enough && last.every((s) => s.reps >= min)
+      ? `Gewicht leicht erhöhen, Ziel mindestens ${min} Wiederholungen pro Satz.`
+      : `Gleiches Gewicht, bis alle Sätze ${min} Wiederholungen schaffen.`;
+  }
+  return enough && last.every((s) => s.reps >= max)
     ? 'Ziel erreicht: Gewicht leicht erhöhen (+2,5 kg Langhantel, +1–2 kg Kurzhantel).'
     : 'Gleiches Gewicht, eine Wiederholung mehr.';
 }

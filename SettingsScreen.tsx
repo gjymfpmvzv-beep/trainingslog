@@ -4,7 +4,7 @@ import { applyImport, db, deleteAllData, exportAll, saveSettings } from './db';
 import { carbsForTarget, kcalFromMacros } from './calc';
 import { todayISO } from './dates';
 import { ImportError, parseImport } from './importParser';
-import type { Settings, Theme } from './types';
+import type { ProgressionMode, Settings, Theme } from './types';
 import { Card, fmt } from './components';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
@@ -121,6 +121,22 @@ export function SettingsScreen({ settings, onEditPlan }: { settings: Settings; o
         <button className="primary" onClick={onEditPlan}>
           Trainingsplan bearbeiten
         </button>
+      </Card>
+
+      <Card title="Progression">
+        <p className="muted">Wie die App dir sagt, wann du steigern sollst.</p>
+        <div className="segmented two" role="radiogroup" aria-label="Progression">
+          {(['reps', 'weight'] as ProgressionMode[]).map((m) => (
+            <button key={m} role="radio" aria-checked={settings.progression === m} onClick={() => saveSettings({ progression: m })}>
+              {{ reps: 'Wiederholungen zuerst', weight: 'Gewicht zuerst' }[m]}
+            </button>
+          ))}
+        </div>
+        <p className="muted">
+          {settings.progression === 'reps'
+            ? 'Erst bis zum oberen Ende des Wiederholungsbereichs, dann Gewicht erhöhen.'
+            : 'Gewicht erhöhen, sobald alle Sätze das untere Ende schaffen.'}
+        </p>
       </Card>
 
       <Card title="Darstellung">

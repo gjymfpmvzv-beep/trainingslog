@@ -2,13 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db, patchDay } from './db';
 import { estimate1RM, lastSession, phaseFor, progressionHint, weekNumber } from './calc';
+import { FEEDBACK_QUESTIONS, MUSCLE_LABELS, distributeSets, isLastOfMuscle, mesoOf, muscleFor, setAdjustments, setDelta } from './feedback';
 import { formatDay, todayISO } from './dates';
 import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
 import { Modal } from './Modal';
 import { restTimer } from './restTimer';
 import { toast } from './toast';
 import { Card, fmt } from './components';
-import type { DayInfo, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
+import type { DayInfo, Level, Muscle, MuscleFeedback, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
 import { exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
 
 const RIR_OPTIONS = ['', '0', '1', '2', '3', '4'];
@@ -18,9 +19,15 @@ export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; o
   const templates = useLiveQuery(() => db.templates.orderBy('order').toArray(), [], [] as WorkoutTemplate[]);
   const day = useLiveQuery(() => db.days.get(today), [today]);
   const sets = useLiveQuery(() => db.sets.toArray(), [], [] as WorkoutSet[]);
+  const feedback = useLiveQuery(() => db.feedback.toArray(), [], [] as MuscleFeedback[]);
 
   const template = templateForDay(today, day, settings.schedule, templates);
-  const phase = phaseFor(weekNumber(today, settings.blockStart), settings.blockStart);
+  const week = weekNumber(today, settings.blockStart);
+  const phase = phaseFor(week, settings.blockStart);
+  const exercises = template ? exercisesForDay(template, day) : [];
+  const baseSets = (ex: TemplateExercise) => phase.targetSets(ex.sets);
+  const base: Record<string, number> = Object.fromEntries(exercises.map((e) => [e.id, baseSets(e)]));
+  const setsToday = distributeSets(exercises, (id) => base[id] ?? 0, setAdjustments(feedback, today, settings.blockStart));
   const todaySets = sets.filter((s) => s.date === today);
   const prsToday = todaySets.filter((s) =>
     isNewRecord(
@@ -58,19 +65,36 @@ export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; o
 
       {template ? (
         <>
-          {exercisesForDay(template, day).map((ex) => (
-            <ExerciseCard
-              key={ex.id}
-              ex={ex}
-              original={template.exercises.find((o) => o.id === ex.id) ?? ex}
-              template={template}
-              today={today}
-              day={day}
-              allSets={sets}
-              targetSets={phase.targetSets(ex.sets)}
-              settings={settings}
-            />
-          ))}
+          {exercises.map((ex, i) => {
+            const muscle = muscleFor(ex);
+            const showFeedback =
+              muscle !== null &&
+              isLastOfMuscle(exercises, i) &&
+              todaySets.some((s) => exercises.some((e) => e.name === s.exercise && muscleFor(e) === muscle));
+            return (
+              <div key={ex.id}>
+                <ExerciseCard
+                  ex={ex}
+                  original={template.exercises.find((o) => o.id === ex.id) ?? ex}
+                  template={template}
+                  today={today}
+                  day={day}
+                  allSets={sets}
+                  targetSets={setsToday[ex.id] ?? baseSets(ex)}
+                  plannedSets={baseSets(ex)}
+                  settings={settings}
+                />
+                {showFeedback && muscle && (
+                  <FeedbackCard
+                    muscle={muscle}
+                    today={today}
+                    existing={feedback.find((f) => f.date === today && f.muscle === muscle)}
+                    active={mesoOf(week) !== null}
+                  />
+                )}
+              </div>
+            );
+          })}
           <Card title="Heute">
             <div className="stats">
               <div className="stat">
@@ -108,6 +132,7 @@ function ExerciseCard({
   day,
   allSets,
   targetSets,
+  plannedSets,
   settings,
 }: {
   ex: TemplateExercise;
@@ -117,6 +142,7 @@ function ExerciseCard({
   day: DayInfo | undefined;
   allSets: WorkoutSet[];
   targetSets: number;
+  plannedSets: number;
   settings: Settings;
 }) {
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
@@ -214,10 +240,16 @@ function ExerciseCard({
             {targetSets} × {ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`} · Pause {formatSeconds(ex.restSec)}
             {swapped && ` · statt ${original.name}`}
           </p>
+          {targetSets !== plannedSets && (
+            <p className="badge">
+              {targetSets > plannedSets ? `+${targetSets - plannedSets}` : `−${plannedSets - targetSets}`}{' '}
+              {Math.abs(targetSets - plannedSets) === 1 ? 'Satz' : 'Sätze'} durch dein Feedback
+            </p>
+          )}
         </div>
       </div>
       {ex.note && <p className="muted">{ex.note}</p>}
-      <p className="hint">{progressionHint(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets)}</p>
+      <p className="hint">{progressionHint(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets, settings.progression)}</p>
 
       <div className="set-table" role="table" aria-label={`Sätze ${ex.name}`}>
         <div className="set-row set-head" role="row">
@@ -316,6 +348,84 @@ function ExerciseCard({
           </div>
         </Modal>
       )}
+    </section>
+  );
+}
+
+const EFFECT: Record<-1 | 0 | 1, string> = {
+  1: 'Nächstes Mal: 1 Satz mehr',
+  0: 'Nächstes Mal: gleich viele Sätze',
+  [-1]: 'Nächstes Mal: 1 Satz weniger',
+};
+
+function FeedbackCard({
+  muscle,
+  today,
+  existing,
+  active,
+}: {
+  muscle: Muscle;
+  today: string;
+  existing: MuscleFeedback | undefined;
+  active: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [answers, setAnswers] = useState<Partial<Record<'pump' | 'soreness' | 'workload', Level>>>({});
+  const complete = answers.pump !== undefined && answers.soreness !== undefined && answers.workload !== undefined;
+
+  const save = async () => {
+    if (!complete) return;
+    const f: MuscleFeedback = { date: today, muscle, pump: answers.pump!, soreness: answers.soreness!, workload: answers.workload! };
+    await db.feedback.put(f);
+    setEditing(false);
+    toast(active ? EFFECT[setDelta(f)] : 'Feedback gespeichert');
+  };
+
+  if (!editing && existing) {
+    return (
+      <section className="card feedback done">
+        <div className="row-between">
+          <span>
+            <strong>{MUSCLE_LABELS[muscle]}</strong> · {active ? EFFECT[setDelta(existing)] : 'Feedback gespeichert'}
+          </span>
+          <button
+            className="link"
+            onClick={() => {
+              setAnswers({ pump: existing.pump, soreness: existing.soreness, workload: existing.workload });
+              setEditing(true);
+            }}
+          >
+            Ändern
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="card feedback" aria-label={`Feedback ${MUSCLE_LABELS[muscle]}`}>
+      <h3>Wie war {MUSCLE_LABELS[muscle]}?</h3>
+      {FEEDBACK_QUESTIONS.map((q) => (
+        <div key={q.key} className="fb-row">
+          <span className="muted">{q.label}</span>
+          <div className="segmented" role="radiogroup" aria-label={q.label}>
+            {q.options.map((label, level) => (
+              <button
+                key={label}
+                role="radio"
+                aria-checked={answers[q.key] === level}
+                onClick={() => setAnswers((a) => ({ ...a, [q.key]: level as Level }))}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <button className="primary" disabled={!complete} onClick={save}>
+        Speichern
+      </button>
+      {!active && <p className="muted">Wirkt in den Aufbauwochen (3–5 und 7–11). Bis dahin wird es nur gesammelt.</p>}
     </section>
   );
 }

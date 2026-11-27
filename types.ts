@@ -17,7 +17,29 @@ export interface TemplateExercise {
   note?: string;
   /** Suchbegriff für die Übungsbibliothek (englisch). */
   search?: string;
+  /** Muskelgruppe für das Feedback. Leer = aus dem Namen erraten. */
+  muscle?: Muscle;
 }
+
+export const MUSCLES = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'abs'] as const;
+export type Muscle = (typeof MUSCLES)[number];
+
+/** 0 = niedrig, 1 = mittel, 2 = hoch. */
+export type Level = 0 | 1 | 2;
+
+/** Feedback nach dem Training einer Muskelgruppe (nach RP). */
+export interface MuscleFeedback {
+  date: ISODate;
+  muscle: Muscle;
+  pump: Level;
+  /** Muskelkater seit der letzten Einheit: 0 keiner, 1 rechtzeitig weg, 2 noch da. */
+  soreness: Level;
+  /** Belastung: 0 leicht, 1 passend, 2 zu viel. */
+  workload: Level;
+}
+
+/** Progression: erst Wiederholungen bis zum oberen Ende, oder gleich Gewicht steigern. */
+export type ProgressionMode = 'reps' | 'weight';
 
 export interface WorkoutTemplate {
   id: TemplateId;
@@ -54,7 +76,15 @@ export interface WorkoutSet {
   createdAt: number;
 }
 
-export type MealSource = 'manual' | 'preset' | 'food-db' | 'import';
+export type MealSource = 'manual' | 'preset' | 'food-db' | 'recipe' | 'quick' | 'import';
+
+/** Nährwerte pro 100 g (bzw. 100 ml). */
+export interface Per100 {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
 
 export interface Meal {
   id?: number;
@@ -67,6 +97,43 @@ export interface Meal {
   grams?: number;
   source: MealSource;
   createdAt: number;
+  /** Lebensmittel oder Rezept, aus dem der Eintrag stammt (für „Häufig“ und Nachbearbeiten). */
+  foodCode?: string;
+  /** Nährwerte pro 100 g zum Zeitpunkt des Eintrags, damit die Menge später änderbar ist. */
+  per100?: Per100;
+}
+
+/** Ein Lebensmittel: aus Open Food Facts (Code = Barcode) oder selbst angelegt (Code beginnt mit „own-“). */
+export interface Food {
+  code: string;
+  name: string;
+  brand?: string;
+  per100: Per100;
+  /** Typische Portion in Gramm, falls bekannt. */
+  serving?: number;
+  image?: string;
+  source: 'off' | 'own';
+  favorite?: boolean;
+  updatedAt: number;
+}
+
+export interface RecipeItem {
+  code: string;
+  name: string;
+  grams: number;
+  per100: Per100;
+}
+
+export interface Recipe {
+  id: string;
+  name: string;
+  items: RecipeItem[];
+  /** Anzahl Portionen, die das Rezept ergibt. */
+  servings: number;
+  /** Foto als verkleinertes JPEG (Data-URL), bleibt auf dem Gerät. */
+  photo?: string;
+  note?: string;
+  updatedAt: number;
 }
 
 export interface BodyEntry {
@@ -101,6 +168,7 @@ export interface Settings {
   barWeight: number;
   /** Verfügbare Scheiben in kg (je eine Größe, beliebig oft vorhanden). */
   plates: number[];
+  progression: ProgressionMode;
 }
 
 export const DEFAULT_SCHEDULE: WeekSchedule = {
@@ -124,6 +192,7 @@ export const DEFAULT_SETTINGS: Settings = {
   schedule: DEFAULT_SCHEDULE,
   barWeight: 20,
   plates: [25, 20, 15, 10, 5, 2.5, 1.25],
+  progression: 'reps',
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */
@@ -136,5 +205,8 @@ export interface ImportBundle {
   body: BodyEntry[];
   days: DayInfo[];
   templates?: WorkoutTemplate[];
+  feedback?: MuscleFeedback[];
+  foods?: Food[];
+  recipes?: Recipe[];
   warnings: string[];
 }

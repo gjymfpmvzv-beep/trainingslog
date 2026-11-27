@@ -142,3 +142,14 @@ describe('weekReview', () => {
     expect(r.trendChange).toBeNull();
   });
 });
+
+describe('progressionHint Modus', () => {
+  const s = (reps: number) => ({ date: '2026-12-01', exercise: 'X', weight: 50, reps, done: true, createdAt: 0 });
+  it('Gewicht zuerst: steigern, sobald alle Sätze das untere Ende schaffen', () => {
+    expect(progressionHint([s(8), s(8), s(8)], [8, 12], 3, 'weight')).toMatch(/Gewicht leicht erhöhen/);
+    expect(progressionHint([s(8), s(7), s(6)], [8, 12], 3, 'weight')).toMatch(/Gleiches Gewicht/);
+  });
+  it('Wiederholungen zuerst bleibt Standard', () => {
+    expect(progressionHint([s(8), s(8), s(8)], [8, 12], 3)).toMatch(/Wiederholung mehr/);
+  });
+});
