@@ -13,6 +13,7 @@ Persönliche Trainings- und Ernährungs-App als PWA. Läuft offline, alle Daten 
 | 4 | Fortschritt: Körpergrafik, Sätze pro Muskelgruppe, Muskelverteilung, Hauptübungen mit Kraftverlauf, Monatsbericht, Kalender mit Wochen-Serie, Messungen, Fortschrittsfotos, Übungsbibliothek mit Filtern | ✅ |
 | 5 | Wochen-Check-in mit Verbrauchsschätzung aus Gewichtstrend und Essen, Profil und Ziel, Erinnerungen über den iPhone-Kalender, Tageshinweise | ✅ |
 | 6 | Einrichtung beim ersten Start, Tab-Icons, Sicherungs-Erinnerung, CSV-Export, Feinschliff | ✅ |
+| 7 | KI-Kamera: Körper-Check und Formanalyse mit Skelett-Overlay (MediaPipe, läuft auf dem Gerät), Defizite aus dem Training, Essensfoto per Gemini (freiwillig, eigener Schlüssel) mit persönlichem Korrekturfaktor | ✅ |
 
 ## Technik
 
@@ -73,3 +74,8 @@ MIT
 ## Lebensmitteldaten
 
 Lebensmittel und Barcodes kommen aus [Open Food Facts](https://world.openfoodfacts.org) und stehen unter der [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). Die Werte werden von Freiwilligen gepflegt und können fehlerhaft sein. Der Barcode-Scanner nutzt [barcode-detector](https://github.com/Sec-ant/barcode-detector) (MIT, ZXing-C++ als WebAssembly).
+
+## KI-Kamera
+
+- **Körper-Check und Formanalyse** nutzen [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) (Apache-2.0). Programm und Modell werden einmalig geladen; Fotos und Videos werden auf dem Gerät ausgewertet und nicht gespeichert oder hochgeladen. Die Werte sind Schätzungen und ersetzen keine Trainer- oder ärztliche Beurteilung.
+- **Essensfoto** ist freiwillig und braucht einen eigenen Gemini-Schlüssel. Das Foto wird dabei an Google gesendet; im kostenlosen Tarif darf Google die Daten zur Produktverbesserung nutzen. Der Schlüssel bleibt auf dem Gerät und ist nicht im Export.

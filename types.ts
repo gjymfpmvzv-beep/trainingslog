@@ -76,7 +76,7 @@ export interface WorkoutSet {
   createdAt: number;
 }
 
-export type MealSource = 'manual' | 'preset' | 'food-db' | 'recipe' | 'quick' | 'import';
+export type MealSource = 'manual' | 'preset' | 'food-db' | 'recipe' | 'quick' | 'ai' | 'import';
 
 /** Nährwerte pro 100 g (bzw. 100 ml). */
 export interface Per100 {
@@ -199,6 +199,21 @@ export interface Settings {
   onboarded: boolean;
   /** Datum des letzten Exports ('' = noch nie). */
   lastExport: ISODate | '';
+  /** Eigener Gemini-Schlüssel für das KI-Essensfoto ('' = aus). Bleibt auf dem Gerät, nicht im Export. */
+  aiKey: string;
+  aiModel: string;
+  /** Persönlicher Korrekturfaktor der KI-Schätzung und Anzahl Lernschritte. */
+  aiFactor: number;
+  aiSamples: number;
+}
+
+/** Ergebnis eines Körper-Checks (nur Zahlen, das Foto wird nicht gespeichert). */
+export interface BodyCheckEntry {
+  id?: number;
+  date: ISODate;
+  shoulderHip: number;
+  shoulderTilt: number;
+  hipTilt: number;
 }
 
 export type Goal = 'gain' | 'maintain' | 'cut';
@@ -247,6 +262,10 @@ export const DEFAULT_SETTINGS: Settings = {
   remindTraining: '17:30',
   onboarded: false,
   lastExport: '',
+  aiKey: '',
+  aiModel: '',
+  aiFactor: 1,
+  aiSamples: 0,
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */

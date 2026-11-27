@@ -6,12 +6,13 @@ import { addDays, formatDay, todayISO } from './dates';
 import { OFF_ATTRIBUTION, copyMeals, frequentMeals, macrosFor, recipeTotals, timeOf } from './food';
 import { EditMeal, FoodPicker, QuickAdd } from './FoodSheets';
 import { Recipes } from './RecipeSheets';
+import { FoodPhoto } from './FoodPhoto';
 import { Modal } from './Modal';
 import { toast } from './toast';
 import { Card, Empty, Meter, fmt } from './components';
 import type { Food, Meal, Settings } from './types';
 
-type Sheet = null | 'search' | 'scan' | 'quick' | 'recipes' | { edit: Meal };
+type Sheet = null | 'search' | 'scan' | 'quick' | 'recipes' | 'photo' | { edit: Meal };
 
 export function NutritionScreen({ settings }: { settings: Settings }) {
   const today = todayISO();
@@ -74,6 +75,7 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
         <button onClick={() => setSheet('scan')}>Scannen</button>
         <button onClick={() => setSheet('quick')}>Schnell</button>
         <button onClick={() => setSheet('recipes')}>Rezepte</button>
+        <button onClick={() => setSheet('photo')}>Foto</button>
       </div>
 
       {frequent.length > 0 && (
@@ -156,6 +158,19 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
                 foodCode: `recipe:${r.id}`,
                 per100: totals.per100,
               });
+              setSheet(null);
+            }}
+          />
+        </Modal>
+      )}
+      {sheet === 'photo' && (
+        <Modal title="Essen per Foto (KI)" onClose={() => setSheet(null)}>
+          <FoodPhoto
+            settings={settings}
+            onAdd={async (items) => {
+              const base = stamp();
+              await db.meals.bulkAdd(items.map((m, i) => ({ ...m, date, createdAt: base + i })));
+              toast(`${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} aus dem Foto`);
               setSheet(null);
             }}
           />

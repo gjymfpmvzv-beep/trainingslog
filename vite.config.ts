@@ -35,6 +35,16 @@ export default defineConfig({
             },
           },
           {
+            // KI-Kamera: MediaPipe-Programm und Posen-Modell nach dem ersten Laden offline.
+            urlPattern: /^https:\/\/(cdn\.jsdelivr\.net\/npm\/@mediapipe\/|storage\.googleapis\.com\/mediapipe-models\/)/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'pose-model',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 180 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             // Produktbilder von Open Food Facts.
             urlPattern: /^https:\/\/images\.openfoodfacts\.org\//,
             handler: 'CacheFirst',

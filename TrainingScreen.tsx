@@ -8,6 +8,7 @@ import { checkinDue } from './energy';
 import { backupDue } from './setup';
 import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
 import { Modal } from './Modal';
+import { FormCheck, movementFor } from './CameraTools';
 import { restTimer } from './restTimer';
 import { toast } from './toast';
 import { Card, fmt } from './components';
@@ -150,7 +151,7 @@ function ExerciseCard({
 }) {
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [extra, setExtra] = useState(0);
-  const [sheet, setSheet] = useState<null | 'technique' | 'swap' | 'plates'>(null);
+  const [sheet, setSheet] = useState<null | 'technique' | 'swap' | 'plates' | 'form'>(null);
   const [pendingSwap, setPendingSwap] = useState<{ name: string; search?: string } | null>(null);
   const [showNote, setShowNote] = useState(false);
 
@@ -316,6 +317,7 @@ function ExerciseCard({
         <button onClick={() => setSheet('technique')}>Technik</button>
         <button onClick={() => setSheet('swap')}>Tauschen</button>
         <button onClick={() => setSheet('plates')}>Scheiben</button>
+        <button onClick={() => setSheet('form')}>Form</button>
         <button onClick={() => setShowNote((v) => !v)}>Notiz</button>
         {swapped && <button onClick={undoSwap}>Original</button>}
       </div>
@@ -327,6 +329,11 @@ function ExerciseCard({
         </label>
       )}
 
+      {sheet === 'form' && (
+        <Modal title={`Form: ${ex.name}`} onClose={() => setSheet(null)}>
+          <FormCheck initial={movementFor(ex.name)} />
+        </Modal>
+      )}
       {sheet === 'technique' && <TechniqueSheet name={ex.name} search={ex.search ?? ex.name} onClose={() => setSheet(null)} />}
       {sheet === 'plates' && (
         <PlateSheet

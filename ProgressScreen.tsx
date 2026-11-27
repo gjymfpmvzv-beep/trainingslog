@@ -6,6 +6,7 @@ import { formatDay, todayISO } from './dates';
 import { BodyView } from './BodyView';
 import { CalendarView } from './CalendarView';
 import { LibraryView } from './LibraryView';
+import { BodyCheck, Deficits, FormCheck } from './CameraTools';
 import { StatsView, StrengthHistory } from './StatsView';
 import { Modal } from './Modal';
 import { MEASURE_KEYS, MEASURE_LABELS, type BodyEntry, type DayInfo, type Settings, type WorkoutSet, type WorkoutTemplate } from './types';
@@ -18,6 +19,7 @@ const VIEWS = [
   { id: 'calendar', label: 'Kalender' },
   { id: 'body', label: 'Körper' },
   { id: 'library', label: 'Übungen' },
+  { id: 'camera', label: 'KI-Kamera' },
 ] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 
@@ -42,6 +44,13 @@ export function ProgressScreen({ settings }: { settings: Settings }) {
       {view === 'calendar' && <CalendarView sets={sets} days={days} templates={templates} settings={settings} today={today} />}
       {view === 'body' && <BodyView />}
       {view === 'library' && <LibraryView />}
+      {view === 'camera' && (
+        <>
+          <BodyCheck />
+          <Deficits sets={sets} templates={templates} />
+          <FormCheck />
+        </>
+      )}
     </>
   );
 }

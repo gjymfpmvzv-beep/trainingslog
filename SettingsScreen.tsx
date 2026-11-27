@@ -8,6 +8,7 @@ import { ImportError, parseImport } from './importParser';
 import type { ProgressionMode, Settings, Theme } from './types';
 import { Card, fmt } from './components';
 import { ProfileCard, ReminderCard } from './ProfileCards';
+import { AiSetup } from './FoodPhoto';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -140,6 +141,10 @@ export function SettingsScreen({
 
       <ProfileCard settings={settings} />
       <ReminderCard settings={settings} />
+
+      <Card title="KI-Foto (Essen)">
+        <AiSetup settings={settings} compact />
+      </Card>
 
       <Card title="Trainingsplan">
         <p className="muted">Einheiten, Übungen, Sätze, Wiederholungen, Pausen und Wochenplan anpassen.</p>
