@@ -55,7 +55,7 @@ export default function App() {
         {tab === 'training' && <TrainingScreen settings={settings} onEditPlan={() => go('plan')} />}
         {tab === 'plan' && <PlanEditor settings={settings} onBack={() => go('training')} />}
         {tab === 'essen' && <NutritionScreen settings={settings} />}
-        {tab === 'fortschritt' && <ProgressScreen />}
+        {tab === 'fortschritt' && <ProgressScreen settings={settings} />}
         {tab === 'woche' && <WeekScreen settings={settings} />}
         {tab === 'einstellungen' && <SettingsScreen settings={settings} onEditPlan={() => go('plan')} />}
       </main>

@@ -1,14 +1,54 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
 import { db } from './db';
 import { bestSets, weightTrend } from './calc';
-import { formatDay } from './dates';
-import { MEASURE_KEYS, MEASURE_LABELS } from './types';
-import { Card, Empty, Stat, Upcoming, fmt } from './components';
+import { formatDay, todayISO } from './dates';
+import { BodyView } from './BodyView';
+import { CalendarView } from './CalendarView';
+import { LibraryView } from './LibraryView';
+import { StatsView, StrengthHistory } from './StatsView';
+import { Modal } from './Modal';
+import { MEASURE_KEYS, MEASURE_LABELS, type BodyEntry, type DayInfo, type Settings, type WorkoutSet, type WorkoutTemplate } from './types';
+import { Card, Empty, Stat, fmt } from './components';
 import { WeightChart } from './WeightChart';
 
-export function ProgressScreen() {
-  const body = useLiveQuery(() => db.body.orderBy('date').toArray(), [], []);
-  const sets = useLiveQuery(() => db.sets.toArray(), [], []);
+const VIEWS = [
+  { id: 'overview', label: 'Übersicht' },
+  { id: 'stats', label: 'Statistik' },
+  { id: 'calendar', label: 'Kalender' },
+  { id: 'body', label: 'Körper' },
+  { id: 'library', label: 'Übungen' },
+] as const;
+type ViewId = (typeof VIEWS)[number]['id'];
+
+export function ProgressScreen({ settings }: { settings: Settings }) {
+  const [view, setView] = useState<ViewId>('overview');
+  const today = todayISO();
+  const sets = useLiveQuery(() => db.sets.toArray(), [], [] as WorkoutSet[]);
+  const templates = useLiveQuery(() => db.templates.toArray(), [], [] as WorkoutTemplate[]);
+  const days = useLiveQuery(() => db.days.toArray(), [], [] as DayInfo[]);
+
+  return (
+    <>
+      <nav className="subnav" aria-label="Fortschritt">
+        {VIEWS.map((v) => (
+          <button key={v.id} aria-current={view === v.id ? 'page' : undefined} onClick={() => setView(v.id)}>
+            {v.label}
+          </button>
+        ))}
+      </nav>
+      {view === 'overview' && <Overview sets={sets} onMeasure={() => setView('body')} />}
+      {view === 'stats' && <StatsView sets={sets} templates={templates} today={today} />}
+      {view === 'calendar' && <CalendarView sets={sets} days={days} templates={templates} settings={settings} today={today} />}
+      {view === 'body' && <BodyView />}
+      {view === 'library' && <LibraryView />}
+    </>
+  );
+}
+
+function Overview({ sets, onMeasure }: { sets: WorkoutSet[]; onMeasure: () => void }) {
+  const body = useLiveQuery(() => db.body.orderBy('date').toArray(), [], [] as BodyEntry[]);
+  const [exercise, setExercise] = useState<string | null>(null);
 
   const weights = body.flatMap((b) => (b.weight !== undefined ? [{ date: b.date, weight: b.weight }] : []));
   const trend = weightTrend(weights);
@@ -27,6 +67,9 @@ export function ProgressScreen() {
       </Card>
       <Card title="Verlauf">
         <WeightChart points={trend} />
+        <button className="block" onClick={onMeasure}>
+          Gewicht, Maße oder Foto eintragen
+        </button>
       </Card>
       <Card title="Körpermaße">
         {latestMeasures ? (
@@ -53,7 +96,11 @@ export function ProgressScreen() {
               <tbody>
                 {prs.map((p) => (
                   <tr key={p.exercise}>
-                    <td>{p.exercise}</td>
+                    <td>
+                      <button className="link" onClick={() => setExercise(p.exercise)}>
+                        {p.exercise}
+                      </button>
+                    </td>
                     <td className="num">
                       {fmt(p.set.weight, 1)}×{p.set.reps}
                     </td>
@@ -67,7 +114,12 @@ export function ProgressScreen() {
           <Empty>Erscheint nach dem ersten Training.</Empty>
         )}
       </Card>
-      <Upcoming>Eintragen, Fortschrittsfotos, Muskel-Grafik, Kalender und Kraftverlauf pro Übung kommen in Phase 4.</Upcoming>
+      {prs.length > 0 && <p className="muted small">Tippe eine Übung an, um den Kraftverlauf zu sehen.</p>}
+      {exercise && (
+        <Modal title={exercise} onClose={() => setExercise(null)}>
+          <StrengthHistory sets={sets} exercise={exercise} />
+        </Modal>
+      )}
     </>
   );
 }

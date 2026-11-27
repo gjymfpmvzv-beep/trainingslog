@@ -329,3 +329,49 @@ button.icon.star { font-size: 26px; color: var(--accent); }
 .ingredient-edit li { display: grid; grid-template-columns: 1fr 72px auto auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .ingredient-edit input { margin: 0; text-align: center; }
 .recipe-note { white-space: pre-wrap; }
+
+/* Phase 4: Fortschritt */
+.bodymap { width: 100%; max-width: 360px; display: block; margin: 0 auto; }
+.bm-base { fill: var(--soft); }
+.bm-muscle { fill: var(--line); stroke: var(--card); stroke-width: 1.5; }
+.bm-muscle.on { fill: var(--accent); }
+.subnav { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
+.subnav::-webkit-scrollbar { display: none; }
+.subnav button { flex: none; min-height: 40px; border-radius: 999px; padding: 0 14px; font-size: 15px; }
+.subnav button[aria-current='page'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
+.day-strip button { min-height: 52px; padding: 4px 0; display: grid; place-items: center; font-size: 12px; line-height: 1.2; }
+.day-strip button strong { font-size: 16px; }
+.day-strip button.trained::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.day-strip button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bars li { display: grid; grid-template-columns: 96px 1fr 40px; gap: 8px; align-items: center; font-size: 14px; }
+.bar-track { position: relative; height: 14px; background: var(--soft); border-radius: 7px; overflow: hidden; }
+.bar-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ok) 22%, transparent); }
+.bar-fill { position: absolute; left: 0; top: 3px; bottom: 3px; background: var(--ink); border-radius: 4px; }
+.bar-fill.prev { background: var(--muted); opacity: 0.5; top: 0; bottom: auto; height: 3px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.cal { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cal th { font-size: 12px; color: var(--muted); font-weight: 500; padding: 4px 0; }
+.cal td { padding: 2px; text-align: center; }
+.cal button { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); border-radius: 10px; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.cal button.trained { background: var(--accent); color: #fff; font-weight: 700; }
+.cal button.today { outline: 2px solid var(--ink); outline-offset: -2px; }
+.cal button[aria-pressed='true'] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lib-list { list-style: none; margin: 0; padding: 0; }
+.lib-list li + li { border-top: 1px solid var(--line); }
+.lib-list button { width: 100%; display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; text-align: left; border: 0; background: none; padding: 8px 0; color: var(--ink); }
+.lib-list img, .lib-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; background: var(--soft); }
+.photo-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.photo-compare figure { margin: 0; }
+.photo-compare img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: var(--soft); }
+.photo-compare figcaption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 4px; }
+.mini-chart { width: 100%; height: 140px; display: block; }
+.mini-chart .line { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.mini-chart .pt { fill: var(--accent); }
+.cal-head { align-items: center; margin-bottom: 6px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 10px; min-height: 32px; }
+.photo-compare select { margin: 4px 0 0; min-height: 36px; font-size: 13px; padding: 2px 6px; }
+.mini-chart .grid, .bodymap .grid { stroke: currentColor; opacity: 0.12; }
+.mini-chart .axis, .bodymap .axis { fill: var(--muted); font-size: 11px; }

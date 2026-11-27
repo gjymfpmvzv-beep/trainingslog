@@ -142,6 +142,18 @@ export interface BodyEntry {
   measures: Partial<Record<MeasureKey, number>>;
 }
 
+export type PhotoPose = 'front' | 'side' | 'back';
+
+/** Fortschrittsfoto. Bleibt nur auf diesem Gerät (nicht im Export). */
+export interface ProgressPhoto {
+  id?: number;
+  date: ISODate;
+  pose: PhotoPose;
+  /** Verkleinertes JPEG als Data-URL. */
+  dataUrl: string;
+  createdAt: number;
+}
+
 /** Welche Einheit an einem Tag trainiert wurde (oder Ruhetag = null). */
 export interface DayInfo {
   date: ISODate;
