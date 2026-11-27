@@ -7,7 +7,9 @@ import {
   type Meal,
   type Settings,
   type WorkoutSet,
-} from '../domain/types';
+  type WorkoutTemplate,
+} from './types';
+import { DEFAULT_TEMPLATES } from './plan';
 
 /** Lokale Datenbank im Browser (IndexedDB). Nichts verlässt das Gerät. */
 class AppDB extends Dexie {
@@ -16,6 +18,7 @@ class AppDB extends Dexie {
   body!: EntityTable<BodyEntry, 'date'>;
   days!: EntityTable<DayInfo, 'date'>;
   settings!: EntityTable<Settings, 'id'>;
+  templates!: EntityTable<WorkoutTemplate, 'id'>;
 
   constructor() {
     super('trainingslog');
@@ -26,13 +29,32 @@ class AppDB extends Dexie {
       days: 'date',
       settings: 'id',
     });
+    // Version 2: editierbare Trainingseinheiten.
+    this.version(2).stores({ templates: 'id, order' });
+    this.on('populate', (tx) => {
+      return tx.table('templates').bulkAdd(DEFAULT_TEMPLATES);
+    });
   }
 }
 
 export const db = new AppDB();
 
 export async function getSettings(): Promise<Settings> {
-  return { ...DEFAULT_SETTINGS, ...(await db.settings.get('main')) };
+  const stored = await db.settings.get('main');
+  return { ...DEFAULT_SETTINGS, ...stored, schedule: { ...DEFAULT_SETTINGS.schedule, ...stored?.schedule } };
+}
+
+/** Legt den Standardplan an, falls noch keine Einheiten existieren (z. B. nach Update von Version 1). */
+export async function ensureTemplates(): Promise<void> {
+  if ((await db.templates.count()) === 0) await db.templates.bulkPut(DEFAULT_TEMPLATES);
+}
+
+/** Setzt alle Einheiten auf den Standardplan zurück. Geloggte Sätze bleiben erhalten. */
+export async function resetTemplates(): Promise<void> {
+  await db.transaction('rw', db.templates, async () => {
+    await db.templates.clear();
+    await db.templates.bulkPut(DEFAULT_TEMPLATES);
+  });
 }
 
 export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promise<void> {
@@ -42,7 +64,8 @@ export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promis
 
 /** Schreibt einen Import. Sätze und Mahlzeiten der importierten Tage werden ersetzt, nicht verdoppelt. */
 export async function applyImport(b: ImportBundle) {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates], async () => {
+    if (b.templates?.length) await db.templates.bulkPut(b.templates);
     if (b.dates.length) {
       await db.sets.where('date').anyOf(b.dates).delete();
       await db.meals.where('date').anyOf(b.dates).delete();
@@ -58,12 +81,13 @@ export async function applyImport(b: ImportBundle) {
 
 /** Vollständiger Export (format 2), wieder importierbar. */
 export async function exportAll(): Promise<string> {
-  const [sets, meals, body, days, settings] = await Promise.all([
+  const [sets, meals, body, days, settings, templates] = await Promise.all([
     db.sets.toArray(),
     db.meals.toArray(),
     db.body.toArray(),
     db.days.toArray(),
     getSettings(),
+    db.templates.orderBy('order').toArray(),
   ]);
   const strip = <T extends { id?: number }>(rows: T[]) => rows.map(({ id: _id, ...rest }) => rest);
   return JSON.stringify(
@@ -76,6 +100,7 @@ export async function exportAll(): Promise<string> {
       meals: strip(meals),
       body,
       days,
+      templates,
     },
     null,
     2,
@@ -83,9 +108,17 @@ export async function exportAll(): Promise<string> {
 }
 
 export async function deleteAllData(): Promise<void> {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates], async () => {
     await Promise.all([db.sets.clear(), db.meals.clear(), db.body.clear(), db.days.clear(), db.settings.clear()]);
+    await db.templates.clear();
+    await db.templates.bulkPut(DEFAULT_TEMPLATES);
   });
+}
+
+/** Tagesinfo ändern (Einheit wählen, tauschen, Notiz). */
+export async function patchDay(date: string, patch: Partial<DayInfo>, fallbackTemplateId: string | null): Promise<void> {
+  const cur = (await db.days.get(date)) ?? { date, templateId: fallbackTemplateId };
+  await db.days.put({ ...cur, ...patch, date });
 }
 
 /** Bittet den Browser, die Daten nicht automatisch zu löschen (wichtig auf iOS). */

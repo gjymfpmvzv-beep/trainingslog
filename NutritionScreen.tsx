@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
-import { sumMacros } from '../domain/calc';
-import { formatDay, todayISO } from '../domain/dates';
-import type { Settings } from '../domain/types';
-import { Card, Empty, Meter, Upcoming, fmt } from '../ui/components';
+import { db } from './db';
+import { sumMacros } from './calc';
+import { formatDay, todayISO } from './dates';
+import type { Settings } from './types';
+import { Card, Empty, Meter, Upcoming, fmt } from './components';
 
 export function NutritionScreen({ settings }: { settings: Settings }) {
   const today = todayISO();

@@ -1,24 +1,43 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
-import { lastSession, phaseFor, progressionHint, weekNumber } from '../domain/calc';
-import { formatDay, fromISO, todayISO } from '../domain/dates';
-import { TEMPLATES, WEEK_SCHEDULE } from '../domain/plan';
-import type { Settings } from '../domain/types';
-import { Card, Upcoming, fmt } from '../ui/components';
+import { useState } from 'react';
+import { db, patchDay } from './db';
+import { estimate1RM, lastSession, phaseFor, progressionHint, weekNumber } from './calc';
+import { formatDay, todayISO } from './dates';
+import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
+import { Modal } from './Modal';
+import { restTimer } from './restTimer';
+import { toast } from './toast';
+import { Card, fmt } from './components';
+import type { DayInfo, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
+import { exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
 
-export function TrainingScreen({ settings }: { settings: Settings }) {
+const RIR_OPTIONS = ['', '0', '1', '2', '3', '4'];
+
+export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; onEditPlan: () => void }) {
   const today = todayISO();
-  const sets = useLiveQuery(() => db.sets.toArray(), [], []);
-  const dayInfo = useLiveQuery(() => db.days.get(today), [today]);
+  const templates = useLiveQuery(() => db.templates.orderBy('order').toArray(), [], [] as WorkoutTemplate[]);
+  const day = useLiveQuery(() => db.days.get(today), [today]);
+  const sets = useLiveQuery(() => db.sets.toArray(), [], [] as WorkoutSet[]);
 
-  const templateId = dayInfo ? dayInfo.templateId : (WEEK_SCHEDULE[fromISO(today).getDay()] ?? null);
-  const template = templateId ? TEMPLATES[templateId] : null;
+  const template = templateForDay(today, day, settings.schedule, templates);
   const phase = phaseFor(weekNumber(today, settings.blockStart), settings.blockStart);
+  const todaySets = sets.filter((s) => s.date === today);
+  const prsToday = todaySets.filter((s) =>
+    isNewRecord(
+      s,
+      sets.filter((o) => o.date < today || (o.date === today && o.createdAt < s.createdAt)),
+    ),
+  ).length;
+
+  const choose = (id: string | null) => patchDay(today, { templateId: id }, template?.id ?? null);
 
   return (
     <>
-      <header className="screen-head">
+      <header className="screen-head row-between">
         <span className="muted">{formatDay(today)}</span>
+        <button className="link" onClick={onEditPlan}>
+          Plan bearbeiten
+        </button>
       </header>
       <Card tone="hero">
         <p className="eyebrow">{phase.title}</p>
@@ -26,39 +45,277 @@ export function TrainingScreen({ settings }: { settings: Settings }) {
         <p className="hero-sub">{phase.description}</p>
       </Card>
 
-      <Upcoming>Sätze abhaken, Pausen-Timer und Übungstausch kommen in Phase 2. Bis dahin weiter in der alten Version loggen.</Upcoming>
+      <div className="chips" role="group" aria-label="Einheit für heute">
+        {templates.map((t) => (
+          <button key={t.id} className="chip" aria-pressed={template?.id === t.id} onClick={() => choose(t.id)}>
+            {t.name}
+          </button>
+        ))}
+        <button className="chip" aria-pressed={!template} onClick={() => choose(null)}>
+          Ruhetag
+        </button>
+      </div>
 
       {template ? (
-        <Card title="Heute geplant">
-          <ul className="exercise-list">
-            {template.exercises.map((ex) => {
-              const target = phase.targetSets(ex.sets);
-              const last = lastSession(sets, ex.name, today);
-              return (
-                <li key={ex.name}>
-                  <div className="row-between">
-                    <strong>{ex.name}</strong>
-                    <span className="tag">
-                      {target} × {ex.reps[0] === ex.reps[1] ? ex.reps[0] : `${ex.reps[0]}–${ex.reps[1]}`}
-                    </span>
-                  </div>
-                  {last && (
-                    <p className="muted">
-                      Letztes Mal: {last.sets.map((s) => `${fmt(s.weight, 1)}×${s.reps}`).join(', ')}
-                    </p>
-                  )}
-                  <p className="hint">{progressionHint(last?.sets ?? [], ex.reps, target)}</p>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+        <>
+          {exercisesForDay(template, day).map((ex) => (
+            <ExerciseCard
+              key={ex.id}
+              ex={ex}
+              original={template.exercises.find((o) => o.id === ex.id) ?? ex}
+              template={template}
+              today={today}
+              day={day}
+              allSets={sets}
+              targetSets={phase.targetSets(ex.sets)}
+              settings={settings}
+            />
+          ))}
+          <Card title="Heute">
+            <div className="stats">
+              <div className="stat">
+                <span className="muted">Sätze</span>
+                <strong>{todaySets.filter((s) => s.done).length}</strong>
+              </div>
+              <div className="stat">
+                <span className="muted">Volumen</span>
+                <strong>{fmt(volume(todaySets))} kg</strong>
+              </div>
+              <div className="stat">
+                <span className="muted">Bestleistungen</span>
+                <strong>{prsToday}</strong>
+              </div>
+            </div>
+          </Card>
+        </>
       ) : (
         <Card title="Heute erholen">
-          <p>Plan: Mo Oberkörper A · Di Unterkörper A · Do Oberkörper B · Fr Unterkörper B.</p>
-          <p className="muted">Ein Spaziergang von 30–45 Minuten hilft der Regeneration.</p>
+          <p>Ein Spaziergang von 30–45 Minuten hilft der Regeneration.</p>
+          <p className="muted">Willst du doch trainieren, wähle oben eine Einheit.</p>
         </Card>
       )}
     </>
+  );
+}
+
+type Draft = { w: string; r: string; rir: string };
+
+function ExerciseCard({
+  ex,
+  original,
+  template,
+  today,
+  day,
+  allSets,
+  targetSets,
+  settings,
+}: {
+  ex: TemplateExercise;
+  original: TemplateExercise;
+  template: WorkoutTemplate;
+  today: string;
+  day: DayInfo | undefined;
+  allSets: WorkoutSet[];
+  targetSets: number;
+  settings: Settings;
+}) {
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({});
+  const [extra, setExtra] = useState(0);
+  const [sheet, setSheet] = useState<null | 'technique' | 'swap' | 'plates'>(null);
+  const [pendingSwap, setPendingSwap] = useState<{ name: string; search?: string } | null>(null);
+  const [showNote, setShowNote] = useState(false);
+
+  const logged = allSets.filter((s) => s.date === today && s.exercise === ex.name).sort((a, b) => a.createdAt - b.createdAt);
+  const last = lastSession(allSets, ex.name, today);
+  const rows = Math.max(targetSets + extra, logged.length);
+  const swapped = Boolean(day?.swaps?.[ex.id]);
+  const note = day?.exerciseNotes?.[ex.name] ?? '';
+
+  const placeholder = (i: number) => {
+    const ref = last?.sets[i] ?? last?.sets[last.sets.length - 1] ?? logged[logged.length - 1];
+    return { w: ref ? String(ref.weight) : '', r: ref ? String(ref.reps) : '' };
+  };
+
+  const setDraft = (i: number, patch: Partial<Draft>) =>
+    setDrafts((d) => ({ ...d, [i]: { w: '', r: '', rir: '', ...d[i], ...patch } }));
+
+  const complete = async (i: number) => {
+    const d = drafts[i] ?? { w: '', r: '', rir: '' };
+    const ph = placeholder(i);
+    const weight = Number.parseFloat((d.w || ph.w).replace(',', '.'));
+    const reps = Number.parseInt(d.r || ph.r, 10);
+    if (!Number.isFinite(weight) || weight < 0 || !Number.isFinite(reps) || reps <= 0) {
+      toast('Gewicht und Wiederholungen eintragen');
+      return;
+    }
+    const set: WorkoutSet = {
+      date: today,
+      exercise: ex.name,
+      weight,
+      reps,
+      ...(d.rir !== '' ? { rir: Number(d.rir) } : {}),
+      done: true,
+      createdAt: Date.now(),
+    };
+    const record = isNewRecord(set, allSets);
+    await db.sets.add(set);
+    // Einheit des Tages festhalten, damit der Verlauf weiß, was trainiert wurde.
+    if (!day) await patchDay(today, {}, template.id);
+    setDrafts((all) => {
+      const next = { ...all };
+      delete next[i];
+      return next;
+    });
+    restTimer.start(ex.restSec, ex.name);
+    toast(record ? `Neue Bestleistung: ${ex.name} (≈ ${fmt(estimate1RM(weight, reps), 1)} kg 1RM)` : 'Satz gespeichert');
+  };
+
+  const undo = async (s: WorkoutSet, i: number) => {
+    if (s.id !== undefined) await db.sets.delete(s.id);
+    setDraft(i, { w: String(s.weight), r: String(s.reps), rir: s.rir !== undefined ? String(s.rir) : '' });
+  };
+
+  const applySwap = async (permanent: boolean) => {
+    if (!pendingSwap) return;
+    if (permanent) {
+      const exercises = template.exercises.map((e) =>
+        e.id === ex.id ? { ...e, name: pendingSwap.name, ...(pendingSwap.search ? { search: pendingSwap.search } : { search: undefined }) } : e,
+      );
+      await db.templates.put({ ...template, exercises });
+      if (swapped) {
+        const swaps = { ...day?.swaps };
+        delete swaps[ex.id];
+        await patchDay(today, { swaps }, template.id);
+      }
+      toast('Im Plan dauerhaft getauscht');
+    } else {
+      await patchDay(today, { swaps: { ...day?.swaps, [ex.id]: pendingSwap.name } }, template.id);
+      toast('Nur für heute getauscht');
+    }
+    setPendingSwap(null);
+    setSheet(null);
+  };
+
+  const undoSwap = async () => {
+    const swaps = { ...day?.swaps };
+    delete swaps[ex.id];
+    await patchDay(today, { swaps }, template.id);
+  };
+
+  const saveNote = (text: string) =>
+    patchDay(today, { exerciseNotes: { ...day?.exerciseNotes, [ex.name]: text } }, template.id);
+
+  return (
+    <section className="card exercise">
+      <div className="row-between">
+        <div>
+          <h2 className="exercise-name">{ex.name}</h2>
+          <p className="muted">
+            {targetSets} × {ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`} · Pause {formatSeconds(ex.restSec)}
+            {swapped && ` · statt ${original.name}`}
+          </p>
+        </div>
+      </div>
+      {ex.note && <p className="muted">{ex.note}</p>}
+      <p className="hint">{progressionHint(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets)}</p>
+
+      <div className="set-table" role="table" aria-label={`Sätze ${ex.name}`}>
+        <div className="set-row set-head" role="row">
+          <span>Satz</span>
+          <span>kg</span>
+          <span>Wdh.</span>
+          <span>RIR</span>
+          <span aria-hidden="true" />
+        </div>
+        {Array.from({ length: rows }, (_, i) => {
+          const s = logged[i];
+          if (s) {
+            return (
+              <div className="set-row done" role="row" key={`l${s.id}`}>
+                <span>{i + 1}</span>
+                <span>{fmt(s.weight, s.weight % 1 ? 2 : 0)}</span>
+                <span>{s.reps}</span>
+                <span>{s.rir ?? '–'}</span>
+                <button className="check on" aria-label={`Satz ${i + 1} rückgängig`} onClick={() => undo(s, i)}>
+                  ✓
+                </button>
+              </div>
+            );
+          }
+          const d = drafts[i] ?? { w: '', r: '', rir: '' };
+          const ph = placeholder(i);
+          return (
+            <div className="set-row" role="row" key={`d${i}`}>
+              <span>{i + 1}</span>
+              <input
+                aria-label={`Satz ${i + 1} Gewicht`}
+                inputMode="decimal"
+                placeholder={ph.w}
+                value={d.w}
+                onChange={(e) => setDraft(i, { w: e.target.value })}
+              />
+              <input
+                aria-label={`Satz ${i + 1} Wiederholungen`}
+                inputMode="numeric"
+                placeholder={ph.r}
+                value={d.r}
+                onChange={(e) => setDraft(i, { r: e.target.value })}
+              />
+              <select aria-label={`Satz ${i + 1} RIR`} value={d.rir} onChange={(e) => setDraft(i, { rir: e.target.value })}>
+                {RIR_OPTIONS.map((o) => (
+                  <option key={o} value={o}>
+                    {o === '' ? '–' : o}
+                  </option>
+                ))}
+              </select>
+              <button className="check" aria-label={`Satz ${i + 1} abhaken`} onClick={() => complete(i)}>
+                ✓
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="tool-row">
+        <button onClick={() => setExtra((x) => x + 1)}>+ Satz</button>
+        <button onClick={() => setSheet('technique')}>Technik</button>
+        <button onClick={() => setSheet('swap')}>Tauschen</button>
+        <button onClick={() => setSheet('plates')}>Scheiben</button>
+        <button onClick={() => setShowNote((v) => !v)}>Notiz</button>
+        {swapped && <button onClick={undoSwap}>Original</button>}
+      </div>
+
+      {(showNote || note) && (
+        <label>
+          Notiz für heute
+          <textarea rows={2} defaultValue={note} onBlur={(e) => e.target.value !== note && saveNote(e.target.value)} />
+        </label>
+      )}
+
+      {sheet === 'technique' && <TechniqueSheet name={ex.name} search={ex.search ?? ex.name} onClose={() => setSheet(null)} />}
+      {sheet === 'plates' && (
+        <PlateSheet
+          initial={Number.parseFloat(drafts[logged.length]?.w || placeholder(logged.length).w) || 0}
+          settings={settings}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'swap' && !pendingSwap && (
+        <ExercisePicker title={`${ex.name} tauschen`} onClose={() => setSheet(null)} onPick={(name, search) => setPendingSwap({ name, search })} />
+      )}
+      {pendingSwap && (
+        <Modal title="Wie tauschen?" onClose={() => setPendingSwap(null)}>
+          <p>
+            {ex.name} → <strong>{pendingSwap.name}</strong>
+          </p>
+          <div className="button-col">
+            <button className="primary" onClick={() => applySwap(false)}>
+              Nur heute
+            </button>
+            <button onClick={() => applySwap(true)}>Dauerhaft im Plan</button>
+          </div>
+        </Modal>
+      )}
+    </section>
   );
 }

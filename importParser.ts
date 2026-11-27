@@ -5,7 +5,10 @@ import {
   type ImportBundle,
   type MeasureKey,
   type Settings,
+  type TemplateExercise,
   type TemplateId,
+  type WeekSchedule,
+  type WorkoutTemplate,
 } from './types';
 
 export class ImportError extends Error {}
@@ -16,7 +19,6 @@ const LEGACY_TEMPLATES: Record<string, TemplateId> = {
   UB: 'upper-b',
   LB: 'lower-b',
 };
-const TEMPLATE_IDS = new Set<string>(Object.values(LEGACY_TEMPLATES));
 
 const LEGACY_MEASURES: Record<string, MeasureKey> = {
   taille: 'waist',
@@ -43,7 +45,9 @@ function emptyBundle(): ImportBundle {
   return { dates: [], sets: [], meals: [], body: [], days: [], warnings: [] };
 }
 
-function parseSettings(raw: Obj, keys: Record<string, keyof Omit<Settings, 'id'>>) {
+type SettingsKey = 'kcal' | 'protein' | 'carbs' | 'fat' | 'blockStart' | 'theme';
+
+function parseSettings(raw: Obj, keys: Record<string, SettingsKey>) {
   const s: Partial<Omit<Settings, 'id'>> = {};
   for (const [from, to] of Object.entries(keys)) {
     const v = raw[from];
@@ -201,12 +205,74 @@ function parseV2(raw: Obj, now: number): ImportBundle {
 
   for (const d of list(raw.days)) {
     if (!isObj(d) || !isISODate(d.date)) continue;
-    const t = d.templateId;
-    b.days.push({ date: d.date, templateId: typeof t === 'string' && TEMPLATE_IDS.has(t) ? (t as TemplateId) : null });
+    const swaps = stringMap(d.swaps);
+    const exerciseNotes = stringMap(d.exerciseNotes, 500);
+    b.days.push({
+      date: d.date,
+      templateId: text(d.templateId, 80) ?? null,
+      ...(swaps ? { swaps } : {}),
+      ...(exerciseNotes ? { exerciseNotes } : {}),
+    });
   }
+
+  if (isObj(raw.settings)) {
+    const st = raw.settings;
+    if (isObj(st.schedule)) {
+      const schedule: WeekSchedule = {};
+      for (const k of ['0', '1', '2', '3', '4', '5', '6']) schedule[k] = text(st.schedule[k], 80) ?? null;
+      b.settings = { ...b.settings, schedule };
+    }
+    const bar = toNum(st.barWeight);
+    if (bar !== undefined && bar >= 0 && bar <= 50) b.settings = { ...b.settings, barWeight: bar };
+    const plates = list(st.plates).map(toNum).filter((p): p is number => p !== undefined && p > 0 && p <= 50);
+    if (plates.length) b.settings = { ...b.settings, plates };
+  }
+
+  const templates = list(raw.templates).flatMap((t, ti): WorkoutTemplate[] => {
+    if (!isObj(t)) return [];
+    const id = text(t.id, 80);
+    const name = text(t.name);
+    if (!id || !name) return [];
+    const exercises = list(t.exercises).flatMap((e, ei): TemplateExercise[] => {
+      const exName = isObj(e) ? text(e.name) : undefined;
+      if (!isObj(e) || !exName) return [];
+      const repMin = clampInt(e.repMin, 1, 100, 8);
+      const search = text(e.search);
+      const note = text(e.note, 500);
+      return [
+        {
+          id: text(e.id, 80) ?? `${id}-${ei + 1}`,
+          name: exName,
+          sets: clampInt(e.sets, 1, 20, 3),
+          repMin,
+          repMax: Math.max(repMin, clampInt(e.repMax, 1, 100, repMin)),
+          restSec: clampInt(e.restSec, 0, 900, 90),
+          ...(search ? { search } : {}),
+          ...(note ? { note } : {}),
+        },
+      ];
+    });
+    return [{ id, name, order: clampInt(t.order, 0, 1000, ti), exercises }];
+  });
+  if (templates.length) b.templates = templates;
 
   b.dates = [...dates];
   return b;
+}
+
+function clampInt(v: unknown, min: number, max: number, fallback: number): number {
+  const n = toNum(v);
+  return n === undefined ? fallback : Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function stringMap(v: unknown, max = 120): Record<string, string> | undefined {
+  if (!isObj(v)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(v)) {
+    const t = text(val, max);
+    if (t) out[k.slice(0, 120)] = t;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /**
@@ -228,7 +294,7 @@ export function parseImport(input: string, now = Date.now()): ImportBundle {
   else throw new ImportError('Das ist kein Export aus „Mein Trainingslog“.');
 
   bundle.dates.sort();
-  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length;
+  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates;
   if (empty && !bundle.settings) throw new ImportError('Der Export enthält keine Daten.');
   return bundle;
 }

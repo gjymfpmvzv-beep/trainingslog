@@ -7,7 +7,7 @@ Persönliche Trainings- und Ernährungs-App als PWA. Läuft offline, alle Daten 
 | Phase | Inhalt | Status |
 |---|---|---|
 | 1 | Grundgerüst, Navigation, Datenmodell, Import/Export, Tests, CI | ✅ |
-| 2 | Workout-Logging, Pausen-Timer, Übungsbibliothek, Progression, Plate-Rechner | offen |
+| 2 | Workout-Logging, Pausen-Timer, Übungsbibliothek, Progression, Plate-Rechner, Plan-Editor | ✅ |
 | 3 | Ernährung: Suche und Barcode (Open Food Facts), Rezepte, Favoriten | offen |
 | 4 | Gewicht und Maße eintragen, Fotos, Diagramme | offen |
 | 5 | Wöchentlicher Check-in mit Kalorien-Anpassung, Erinnerungen, Streaks | offen |
@@ -21,13 +21,11 @@ Persönliche Trainings- und Ernährungs-App als PWA. Läuft offline, alle Daten 
 - Vitest für die Berechnungen (1RM, Makros, Gewichtstrend, Wochenrückblick, Import)
 - GitHub Actions: Lint, Tests, Build, Deploy auf GitHub Pages
 
-```
-src/
-  domain/     reine Logik ohne UI: Typen, Datum, Plan, Berechnungen, Import-Parser (+ Tests)
-  db/         Dexie-Datenbank, Import schreiben, Export, Löschen
-  screens/    die fünf Bereiche der App
-  ui/         gemeinsame Bausteine und Diagramm
-```
+Alle Quellen liegen flach in `src/`. Im Repo dürfen sie auch flach im Hauptordner liegen: der Workflow sortiert `.ts/.tsx/.css` nach `src/` und Bilder nach `public/`, bevor er baut. So reicht es, geänderte Dateien einfach hochzuladen.
+
+- Logik ohne UI: `types`, `dates`, `plan`, `calc`, `workout`, `importParser` (+ Tests)
+- Daten: `db` (Dexie), `exerciseLibrary` (free-exercise-db), `restTimer`, `toast`
+- Oberfläche: `App`, `*Screen`, `PlanEditor`, `ExerciseSheets`, `Modal`, `components`, `WeightChart`
 
 ## Lokal starten
 
@@ -62,6 +60,10 @@ Daten liegen nur auf diesem Gerät. iOS kann Daten von Web-Apps löschen, wenn d
 1. In der alten Web-Seite „Mein Trainingslog“ unter **Woche → Kopieren** (oder „Als Datei laden“) exportieren.
 2. In der neuen App unter **Mehr → Daten** den Text einfügen oder die Datei wählen.
 3. Sätze und Mahlzeiten der importierten Tage werden ersetzt, nicht verdoppelt. Ein erneuter Import ist also gefahrlos.
+
+## Übungsbibliothek
+
+Bilder und Anleitungen stammen aus [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Public Domain). Sie werden beim ersten Öffnen geladen und danach offline zwischengespeichert. Namen und Anleitungen sind englisch.
 
 ## Lizenz
 

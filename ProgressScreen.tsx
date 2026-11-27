@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
-import { bestSets, weightTrend } from '../domain/calc';
-import { formatDay } from '../domain/dates';
-import { MEASURE_KEYS, MEASURE_LABELS } from '../domain/types';
-import { Card, Empty, Stat, Upcoming, fmt } from '../ui/components';
-import { WeightChart } from '../ui/WeightChart';
+import { db } from './db';
+import { bestSets, weightTrend } from './calc';
+import { formatDay } from './dates';
+import { MEASURE_KEYS, MEASURE_LABELS } from './types';
+import { Card, Empty, Stat, Upcoming, fmt } from './components';
+import { WeightChart } from './WeightChart';
 
 export function ProgressScreen() {
   const body = useLiveQuery(() => db.body.orderBy('date').toArray(), [], []);

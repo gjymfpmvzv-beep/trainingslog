@@ -1,15 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { applyImport, db, deleteAllData, exportAll, saveSettings } from '../db/db';
-import { carbsForTarget, kcalFromMacros } from '../domain/calc';
-import { todayISO } from '../domain/dates';
-import { ImportError, parseImport } from '../domain/importParser';
-import type { Settings, Theme } from '../domain/types';
-import { Card, fmt } from '../ui/components';
+import { applyImport, db, deleteAllData, exportAll, saveSettings } from './db';
+import { carbsForTarget, kcalFromMacros } from './calc';
+import { todayISO } from './dates';
+import { ImportError, parseImport } from './importParser';
+import type { Settings, Theme } from './types';
+import { Card, fmt } from './components';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
-export function SettingsScreen({ settings }: { settings: Settings }) {
+export function SettingsScreen({ settings, onEditPlan }: { settings: Settings; onEditPlan: () => void }) {
   const [form, setForm] = useState(settings);
   const [status, setStatus] = useState<Status>(null);
   const [paste, setPaste] = useState('');
@@ -114,6 +114,13 @@ export function SettingsScreen({ settings }: { settings: Settings }) {
             Speichern
           </button>
         </form>
+      </Card>
+
+      <Card title="Trainingsplan">
+        <p className="muted">Einheiten, Übungen, Sätze, Wiederholungen, Pausen und Wochenplan anpassen.</p>
+        <button className="primary" onClick={onEditPlan}>
+          Trainingsplan bearbeiten
+        </button>
       </Card>
 
       <Card title="Darstellung">

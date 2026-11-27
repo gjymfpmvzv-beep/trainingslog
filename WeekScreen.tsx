@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, saveSettings } from '../db/db';
-import { carbsForTarget, weekReview } from '../domain/calc';
-import { addDays, todayISO } from '../domain/dates';
-import type { Settings } from '../domain/types';
-import { Card, Stat, fmt } from '../ui/components';
+import { db, saveSettings } from './db';
+import { carbsForTarget, weekReview } from './calc';
+import { addDays, todayISO } from './dates';
+import type { Settings } from './types';
+import { Card, Stat, fmt } from './components';
 
 export function WeekScreen({ settings }: { settings: Settings }) {
   const today = todayISO();
@@ -19,7 +19,8 @@ export function WeekScreen({ settings }: { settings: Settings }) {
 
   if (!data) return null;
   const weights = data.body.flatMap((b) => (b.weight !== undefined ? [{ date: b.date, weight: b.weight }] : []));
-  const r = weekReview({ today, sets: data.sets, meals: data.meals, weights, settings });
+  const planned = Object.values(settings.schedule).filter(Boolean).length || 4;
+  const r = weekReview({ today, sets: data.sets, meals: data.meals, weights, settings, plannedTrainings: planned });
 
   const apply = async () => {
     const kcal = settings.kcal + r.kcalAdjustment;
@@ -30,7 +31,9 @@ export function WeekScreen({ settings }: { settings: Settings }) {
     <>
       <Card tone="hero">
         <p className="eyebrow">Letzte 7 Tage</p>
-        <h1>{r.trainings} / 4 Trainings</h1>
+        <h1>
+          {r.trainings} / {planned} Trainings
+        </h1>
         <p className="hero-sub">Essen an {r.loggedFoodDays} von 7 Tagen eingetragen</p>
       </Card>
       <Card>

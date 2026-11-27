@@ -1,80 +1,89 @@
-import type { TemplateId } from './types';
+import type { TemplateExercise, WorkoutTemplate } from './types';
 
-export interface PlannedExercise {
-  name: string;
-  sets: number;
-  /** Wiederholungsbereich, z. B. [6, 8]. */
-  reps: [number, number];
-}
+type Row = [name: string, sets: number, repMin: number, repMax: number, restSec: number, search: string];
 
-export interface WorkoutTemplate {
-  id: TemplateId;
-  name: string;
-  exercises: PlannedExercise[];
-}
+const make = (prefix: string, rows: Row[]): TemplateExercise[] =>
+  rows.map(([name, sets, repMin, repMax, restSec, search], i) => ({
+    id: `${prefix}-${i + 1}`,
+    name,
+    sets,
+    repMin,
+    repMax,
+    restSec,
+    search,
+  }));
 
-/** Upper/Lower-Split, 4 Tage. In Phase 2 werden die Vorlagen editierbar. */
-export const TEMPLATES: Record<TemplateId, WorkoutTemplate> = {
-  'upper-a': {
+/** Standardplan: Upper/Lower, 4 Tage. Wird beim ersten Start in die Datenbank kopiert und ist dann frei änderbar. */
+export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
+  {
     id: 'upper-a',
     name: 'Oberkörper A',
-    exercises: [
-      { name: 'Bankdrücken', sets: 3, reps: [6, 8] },
-      { name: 'Klimmzüge oder Latzug', sets: 3, reps: [8, 10] },
-      { name: 'Schrägbank Kurzhantel', sets: 3, reps: [8, 12] },
-      { name: 'Kabelrudern sitzend', sets: 3, reps: [10, 12] },
-      { name: 'Seitheben Kurzhantel', sets: 3, reps: [12, 15] },
-      { name: 'Bizeps-Curls', sets: 2, reps: [10, 12] },
-      { name: 'Trizeps am Kabel', sets: 2, reps: [10, 12] },
-    ],
+    order: 0,
+    exercises: make('ua', [
+      ['Bankdrücken', 3, 6, 8, 150, 'barbell bench press'],
+      ['Klimmzüge oder Latzug', 3, 8, 10, 120, 'pullup'],
+      ['Schrägbank Kurzhantel', 3, 8, 12, 120, 'incline dumbbell press'],
+      ['Kabelrudern sitzend', 3, 10, 12, 90, 'seated cable rows'],
+      ['Seitheben Kurzhantel', 3, 12, 15, 60, 'side lateral raise'],
+      ['Bizeps-Curls', 2, 10, 12, 60, 'dumbbell bicep curl'],
+      ['Trizeps am Kabel', 2, 10, 12, 60, 'triceps pushdown'],
+    ]),
   },
-  'lower-a': {
+  {
     id: 'lower-a',
     name: 'Unterkörper A',
-    exercises: [
-      { name: 'Kniebeuge', sets: 3, reps: [6, 8] },
-      { name: 'Rumänisches Kreuzheben', sets: 3, reps: [8, 10] },
-      { name: 'Beinpresse', sets: 2, reps: [10, 12] },
-      { name: 'Beinbeuger liegend', sets: 3, reps: [10, 12] },
-      { name: 'Wadenheben stehend', sets: 3, reps: [12, 15] },
-      { name: 'Cable Crunch', sets: 2, reps: [12, 15] },
-    ],
+    order: 1,
+    exercises: make('la', [
+      ['Kniebeuge', 3, 6, 8, 180, 'barbell squat'],
+      ['Rumänisches Kreuzheben', 3, 8, 10, 150, 'romanian deadlift'],
+      ['Beinpresse', 2, 10, 12, 120, 'leg press'],
+      ['Beinbeuger liegend', 3, 10, 12, 90, 'lying leg curls'],
+      ['Wadenheben stehend', 3, 12, 15, 60, 'standing calf raises'],
+      ['Cable Crunch', 2, 12, 15, 60, 'cable crunch'],
+    ]),
   },
-  'upper-b': {
+  {
     id: 'upper-b',
     name: 'Oberkörper B',
-    exercises: [
-      { name: 'Schulterdrücken Kurzhantel', sets: 3, reps: [8, 10] },
-      { name: 'Brustgestütztes Rudern', sets: 3, reps: [8, 10] },
-      { name: 'Schrägbankdrücken Maschine', sets: 3, reps: [8, 10] },
-      { name: 'Latzug eng', sets: 3, reps: [10, 12] },
-      { name: 'Seitheben am Kabel', sets: 3, reps: [15, 20] },
-      { name: 'Face Pulls', sets: 2, reps: [15, 20] },
-      { name: 'Hammer-Curls', sets: 2, reps: [10, 12] },
-      { name: 'Trizeps über Kopf', sets: 2, reps: [10, 12] },
-    ],
+    order: 2,
+    exercises: make('ub', [
+      ['Schulterdrücken Kurzhantel', 3, 8, 10, 120, 'dumbbell shoulder press'],
+      ['Brustgestütztes Rudern', 3, 8, 10, 120, 'incline row'],
+      ['Schrägbankdrücken Maschine', 3, 8, 10, 120, 'incline press'],
+      ['Latzug eng', 3, 10, 12, 90, 'close-grip pulldown'],
+      ['Seitheben am Kabel', 3, 15, 20, 60, 'cable lateral raise'],
+      ['Face Pulls', 2, 15, 20, 60, 'face pull'],
+      ['Hammer-Curls', 2, 10, 12, 60, 'hammer curls'],
+      ['Trizeps über Kopf', 2, 10, 12, 60, 'triceps extension'],
+    ]),
   },
-  'lower-b': {
+  {
     id: 'lower-b',
     name: 'Unterkörper B',
-    exercises: [
-      { name: 'Kreuzheben', sets: 3, reps: [5, 5] },
-      { name: 'Bulgarische Split-Kniebeuge', sets: 3, reps: [8, 10] },
-      { name: 'Beinstrecker', sets: 3, reps: [12, 15] },
-      { name: 'Beinbeuger sitzend', sets: 2, reps: [10, 12] },
-      { name: 'Wadenheben sitzend', sets: 3, reps: [12, 15] },
-      { name: 'Beinheben hängend', sets: 2, reps: [10, 15] },
-    ],
+    order: 3,
+    exercises: make('lb', [
+      ['Kreuzheben', 3, 5, 5, 180, 'barbell deadlift'],
+      ['Bulgarische Split-Kniebeuge', 3, 8, 10, 120, 'split squat'],
+      ['Beinstrecker', 3, 12, 15, 60, 'leg extensions'],
+      ['Beinbeuger sitzend', 2, 10, 12, 60, 'seated leg curl'],
+      ['Wadenheben sitzend', 3, 12, 15, 60, 'seated calf raise'],
+      ['Beinheben hängend', 2, 10, 15, 60, 'hanging leg raise'],
+    ]),
   },
-};
+];
 
-/** Wochentag (0 = Sonntag) → Einheit. */
-export const WEEK_SCHEDULE: Partial<Record<number, TemplateId>> = {
-  1: 'upper-a',
-  2: 'lower-a',
-  4: 'upper-b',
-  5: 'lower-b',
-};
+/** Neue, leere Übung mit vernünftigen Standardwerten. */
+export function newExercise(name: string, search?: string): TemplateExercise {
+  return {
+    id: `x-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    sets: 3,
+    repMin: 8,
+    repMax: 12,
+    restSec: 90,
+    ...(search ? { search } : {}),
+  };
+}
 
 export interface MealPreset {
   name: string;

@@ -1,7 +1,33 @@
 /** Datum im Format YYYY-MM-DD, immer in lokaler Zeit. */
 export type ISODate = string;
 
-export type TemplateId = 'upper-a' | 'lower-a' | 'upper-b' | 'lower-b';
+/** Id einer Trainingseinheit. Die vier Standard-Einheiten heißen upper-a, lower-a, upper-b, lower-b. */
+export type TemplateId = string;
+
+/** Eine Übung in einer Einheit. Alles davon ist im Plan-Editor änderbar. */
+export interface TemplateExercise {
+  /** Stabile Id innerhalb der Einheit (für Tausch und Reihenfolge). */
+  id: string;
+  name: string;
+  sets: number;
+  repMin: number;
+  repMax: number;
+  /** Pause in Sekunden. */
+  restSec: number;
+  note?: string;
+  /** Suchbegriff für die Übungsbibliothek (englisch). */
+  search?: string;
+}
+
+export interface WorkoutTemplate {
+  id: TemplateId;
+  name: string;
+  order: number;
+  exercises: TemplateExercise[];
+}
+
+/** Wochentag als Text '0' (Sonntag) bis '6' (Samstag) → Einheit oder null (Ruhetag). */
+export type WeekSchedule = Record<string, TemplateId | null>;
 
 export const MEASURE_KEYS = ['waist', 'chest', 'shoulders', 'arm', 'thigh'] as const;
 export type MeasureKey = (typeof MEASURE_KEYS)[number];
@@ -54,6 +80,10 @@ export interface DayInfo {
   date: ISODate;
   templateId: TemplateId | null;
   note?: string;
+  /** Übung nur heute getauscht: TemplateExercise.id → neuer Name. */
+  swaps?: Record<string, string>;
+  /** Notizen pro Übung an diesem Tag: Übungsname → Text. */
+  exerciseNotes?: Record<string, string>;
 }
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -66,7 +96,22 @@ export interface Settings {
   fat: number;
   blockStart: ISODate;
   theme: Theme;
+  schedule: WeekSchedule;
+  /** Gewicht der Langhantelstange in kg. */
+  barWeight: number;
+  /** Verfügbare Scheiben in kg (je eine Größe, beliebig oft vorhanden). */
+  plates: number[];
 }
+
+export const DEFAULT_SCHEDULE: WeekSchedule = {
+  '0': null,
+  '1': 'upper-a',
+  '2': 'lower-a',
+  '3': null,
+  '4': 'upper-b',
+  '5': 'lower-b',
+  '6': null,
+};
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'main',
@@ -76,6 +121,9 @@ export const DEFAULT_SETTINGS: Settings = {
   fat: 85,
   blockStart: '2026-11-30',
   theme: 'system',
+  schedule: DEFAULT_SCHEDULE,
+  barWeight: 20,
+  plates: [25, 20, 15, 10, 5, 2.5, 1.25],
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */
@@ -87,5 +135,6 @@ export interface ImportBundle {
   meals: Omit<Meal, 'id'>[];
   body: BodyEntry[];
   days: DayInfo[];
+  templates?: WorkoutTemplate[];
   warnings: string[];
 }

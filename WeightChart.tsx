@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { TrendPoint } from '../domain/calc';
-import { fromISO } from '../domain/dates';
+import type { TrendPoint } from './calc';
+import { fromISO } from './dates';
 import { fmt } from './components';
 
 /** Punkte = Messungen, Linie = geglätteter Trend. Zeichnet in echten Pixeln. */

@@ -57,6 +57,29 @@ describe('parseImport – eigener Export', () => {
   });
 });
 
+describe('parseImport – Plan und Wochenplan', () => {
+  it('übernimmt eigene Einheiten, Wochenplan und Tausche', () => {
+    const b = parseImport(
+      JSON.stringify({
+        format: 2,
+        settings: { schedule: { '1': 't-1', '2': '' }, barWeight: 15, plates: [20, 'x', 10] },
+        days: [{ date: '2026-12-01', templateId: 't-1', swaps: { 'e-1': 'Dips' } }],
+        templates: [
+          { id: 't-1', name: 'Push', order: 0, exercises: [{ id: 'e-1', name: 'Bankdrücken', sets: 99, repMin: 10, repMax: 6 }] },
+          { id: '', name: 'kaputt' },
+        ],
+      }),
+    );
+    expect(b.settings?.schedule?.['1']).toBe('t-1');
+    expect(b.settings?.schedule?.['2']).toBeNull();
+    expect(b.settings?.barWeight).toBe(15);
+    expect(b.settings?.plates).toEqual([20, 10]);
+    expect(b.days[0]).toMatchObject({ templateId: 't-1', swaps: { 'e-1': 'Dips' } });
+    expect(b.templates).toHaveLength(1);
+    expect(b.templates?.[0]?.exercises[0]).toMatchObject({ sets: 20, repMin: 10, repMax: 10, restSec: 90 });
+  });
+});
+
 describe('parseImport – Fehler', () => {
   it('lehnt kaputtes JSON ab', () => expect(() => parseImport('{')).toThrow(ImportError));
   it('lehnt fremde Formate ab', () => expect(() => parseImport('{"foo":1}')).toThrow(ImportError));
