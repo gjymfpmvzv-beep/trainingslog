@@ -12,6 +12,7 @@ import { Modal } from './Modal';
 import { MEASURE_KEYS, MEASURE_LABELS, type BodyEntry, type DayInfo, type Settings, type WorkoutSet, type WorkoutTemplate } from './types';
 import { Card, Empty, Stat, fmt } from './components';
 import { WeightChart } from './WeightChart';
+import { StepsCard } from './Steps';
 
 const VIEWS = [
   { id: 'overview', label: 'Übersicht' },
@@ -39,7 +40,12 @@ export function ProgressScreen({ settings }: { settings: Settings }) {
           </button>
         ))}
       </nav>
-      {view === 'overview' && <Overview sets={sets} onMeasure={() => setView('body')} />}
+      {view === 'overview' && (
+        <>
+          <StepsCard settings={settings} />
+          <Overview sets={sets} onMeasure={() => setView('body')} />
+        </>
+      )}
       {view === 'stats' && <StatsView sets={sets} templates={templates} today={today} settings={settings} />}
       {view === 'calendar' && <CalendarView sets={sets} days={days} templates={templates} settings={settings} today={today} />}
       {view === 'body' && <BodyView />}

@@ -15,6 +15,7 @@ import { Card, fmt } from './components';
 import type { DayInfo, Gear, Level, Muscle, MuscleFeedback, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
 import { FREE_ID, exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
 import { newExercise } from './plan';
+import { HealthWorkoutButton } from './Steps';
 
 const RIR_OPTIONS = ['', '0', '1', '2', '3', '4'];
 
@@ -141,6 +142,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
                 <strong>{prsToday}</strong>
               </div>
             </div>
+            <HealthWorkoutButton sets={sets} date={today} />
           </Card>
         </>
       ) : (

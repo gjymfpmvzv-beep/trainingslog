@@ -171,6 +171,14 @@ export interface DayInfo {
   extra?: TemplateExercise[];
 }
 
+/** Schritte eines Tages (aus Health über Kurzbefehl oder von Hand). */
+export interface StepEntry {
+  date: ISODate;
+  steps: number;
+  source: 'health' | 'manual';
+  updatedAt: number;
+}
+
 /** Gerät im eigenen Studio zu einer Übung (Nummer und/oder Foto). */
 export interface Gear {
   exercise: string;
@@ -219,6 +227,8 @@ export interface Settings {
   /** Persönlicher Korrekturfaktor der KI-Schätzung und Anzahl Lernschritte. */
   aiFactor: number;
   aiSamples: number;
+  /** Tagesziel Schritte. */
+  stepGoal: number;
 }
 
 /** Eigenes Foto zu einem Rezept aus der Sammlung. */
@@ -295,6 +305,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aiModel: '',
   aiFactor: 1,
   aiSamples: 0,
+  stepGoal: 8000,
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */
@@ -312,5 +323,6 @@ export interface ImportBundle {
   recipes?: Recipe[];
   checkins?: CheckIn[];
   gear?: Gear[];
+  steps?: StepEntry[];
   warnings: string[];
 }
