@@ -254,6 +254,8 @@ export interface Settings {
   keepAwake: boolean;
   /** Zuletzt gesehene Einführung (Version). */
   introSeen: string;
+  /** RIR-Spalte (Wiederholungen im Tank) beim Eintragen zeigen. */
+  showRir: boolean;
 }
 
 /** Eigenes Foto zu einem Rezept aus der Sammlung. */
@@ -337,6 +339,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timerSound: true,
   keepAwake: true,
   introSeen: '',
+  showRir: false,
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */

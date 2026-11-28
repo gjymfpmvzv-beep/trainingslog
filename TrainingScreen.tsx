@@ -15,6 +15,7 @@ import type { DayInfo, Gear, Level, Muscle, MuscleFeedback, Settings, TemplateEx
 import { FREE_ID, exercisesForDay, formatSeconds, isNewRecord, supersetLabels, templateForDay, volume, type SupersetInfo } from './workout';
 import { newExercise } from './plan';
 import { HealthWorkoutButton } from './Steps';
+import { BlockAction } from './TodayScreen';
 import { SessionSummary, useNow, useWakeLock, formatDuration } from './SessionSummary';
 
 const formatShort = (d: string) => fromISO(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
@@ -84,6 +85,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
         <p className="eyebrow">{phase.title}</p>
         <h2 className="hero-title">{template ? template.name : 'Ruhetag'}</h2>
         <p className="hero-sub">{phase.description}</p>
+        <BlockAction week={week} hasHistory={sets.some((s) => s.done && s.date < today)} />
         {template && (
           <div className="session-bar">
             {!started && (
@@ -271,6 +273,7 @@ function ExerciseCard({
   };
   const [more, setMore] = useState(false);
   const [warmDone, setWarmDone] = useState<number[]>([]);
+  const rirCls = (c: string) => (settings.showRir ? c : `${c} no-rir`);
   const workWeight = target?.weight ?? Math.max(0, ...(last?.sets ?? []).map((x) => x.weight));
   const warm = settings.warmup && !ex.bodyweight && weightStep(ex.name) > 1 && workWeight >= 30 ? warmupSets(workWeight, weightStep(ex.name), isBarbell(ex.name) ? settings.barWeight : 0) : [];
 
@@ -416,22 +419,22 @@ function ExerciseCard({
         </div>
       )}
       <div className="set-table" role="table" aria-label={`Sätze ${ex.name}`}>
-        <div className="set-row set-head" role="row">
+        <div className={rirCls('set-row set-head')} role="row">
           <span>Satz</span>
           <span>kg</span>
           <span>Wdh.</span>
-          <span>RIR</span>
+          {settings.showRir && <span>RIR</span>}
           <span aria-hidden="true" />
         </div>
         {Array.from({ length: rows }, (_, i) => {
           const s = logged[i];
           if (s) {
             return (
-              <div className="set-row done" role="row" key={`l${s.id}`}>
+              <div className={rirCls('set-row done')} role="row" key={`l${s.id}`}>
                 <span>{i + 1}</span>
                 <span>{fmt(s.weight, Number.isInteger(s.weight) ? 0 : Number.isInteger(s.weight * 10) ? 1 : 2)}</span>
                 <span>{s.reps}</span>
-                <span>{s.rir ?? '–'}</span>
+                {settings.showRir && <span>{s.rir ?? '–'}</span>}
                 <button className="check on" aria-label={`Satz ${i + 1} rückgängig`} onClick={() => undo(s, i)}>
                   ✓
                 </button>
@@ -441,7 +444,7 @@ function ExerciseCard({
           const d = drafts[i] ?? { w: '', r: '', rir: '' };
           const ph = placeholder(i);
           return (
-            <div className="set-row" role="row" key={`d${i}`}>
+            <div className={rirCls('set-row')} role="row" key={`d${i}`}>
               <span>{i + 1}</span>
               <input
                 aria-label={`Satz ${i + 1} Gewicht`}
@@ -457,6 +460,7 @@ function ExerciseCard({
                 value={d.r}
                 onChange={(e) => setDraft(i, { r: e.target.value })}
               />
+              {settings.showRir && (
               <select aria-label={`Satz ${i + 1} RIR`} value={d.rir} onChange={(e) => setDraft(i, { rir: e.target.value })}>
                 {RIR_OPTIONS.map((o) => (
                   <option key={o} value={o}>
@@ -464,6 +468,7 @@ function ExerciseCard({
                   </option>
                 ))}
               </select>
+              )}
               <button className="check" aria-label={`Satz ${i + 1} abhaken`} onClick={() => complete(i)}>
                 ✓
               </button>

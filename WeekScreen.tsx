@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, saveSettings } from './db';
-import { carbsForTarget, weekReview, weightTrend } from './calc';
+import { carbsForTarget, weekReview, weeklyTrend, weightTrend } from './calc';
 import { addDays, formatDay, todayISO } from './dates';
 import { checkinDue, confidenceLabel, estimateTdee, formulaTdee, goalOffset, targetKcal } from './energy';
 import { WEEKDAY_NAMES } from './reminders';
@@ -31,6 +31,7 @@ export function WeekScreen({ settings }: { settings: Settings }) {
   const recs = r.recommendations.filter((t) => !/^(Gewicht stagniert|Zunahme zu schnell|Tempo passt)/.test(t));
 
   const trend = weightTrend(weights);
+  const weekly = weeklyTrend(weights, today);
   const currentWeight = trend[trend.length - 1]?.trend ?? 88;
   const last = data.checkins[data.checkins.length - 1];
   // Grundlage ist immer der Check-in VOR heute – so ergibt mehrfaches Tippen am selben Tag dasselbe Ergebnis.
@@ -77,7 +78,7 @@ export function WeekScreen({ settings }: { settings: Settings }) {
           Ziel {GOAL_TEXT[settings.goal]}
           {settings.goal !== 'maintain' && `, ${fmt(settings.rate, 2)} kg pro Woche (${offset > 0 ? '+' : ''}${fmt(offset)} kcal/Tag)`}. Grundlage: letzte{' '}
           {est.windowDays} Tage, {est.loggedDays} Tage mit Essen, {est.weighIns} Wiegungen
-          {est.trendChange !== null && `, Trend ${est.trendChange >= 0 ? '+' : ''}${fmt(est.trendChange, 2)} kg`}
+          {weekly !== null && `, Trend ${weekly >= 0 ? '+' : ''}${fmt(weekly, 2)} kg/Woche`}
           {est.intakeAvg !== null && `, Ø ${fmt(est.intakeAvg)} kcal gegessen`}.
         </p>
         {est.confidence < 0.35 && (

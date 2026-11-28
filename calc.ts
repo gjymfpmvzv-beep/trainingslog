@@ -66,6 +66,24 @@ export function weightTrend(
   return out;
 }
 
+/**
+ * Einheitlicher Gewichtstrend in kg pro Woche: Steigung des geglätteten Trends über die letzten 21 Tage.
+ * null, wenn es zu wenige Messungen gibt (mind. 4 im Zeitraum und 7 Tage Abstand).
+ */
+export function weeklyTrend(weights: { date: ISODate; weight: number }[], today: ISODate, windowDays = 21): number | null {
+  const start = addDays(today, -(windowDays - 1));
+  const inWin = weights.filter((w) => w.date >= start && w.date <= today);
+  if (inWin.length < 4) return null;
+  const trend = weightTrend(weights.filter((w) => w.date <= today));
+  const at = (d: ISODate) => [...trend].reverse().find((p) => p.date <= d) ?? null;
+  const tStart = at(start) ?? trend.find((p) => p.date >= start) ?? null;
+  const tEnd = at(today);
+  if (!tStart || !tEnd) return null;
+  const span = daysBetween(tStart.date, tEnd.date);
+  if (span < 7) return null;
+  return ((tEnd.trend - tStart.trend) / span) * 7;
+}
+
 export const weekNumber = (date: ISODate, blockStart: ISODate): number =>
   Math.floor(daysBetween(blockStart, date) / 7) + 1;
 
@@ -80,8 +98,8 @@ export interface Phase {
 export function phaseFor(week: number, blockStart: ISODate): Phase {
   if (week < 1)
     return {
-      title: 'Vor dem Start',
-      description: `Der Block beginnt am ${blockStart.split('-').reverse().join('.')}.`,
+      title: 'Vor dem Block',
+      description: `Dein 12-Wochen-Block beginnt am ${blockStart.split('-').reverse().join('.')}. Bis dahin normal trainieren.`,
       targetSets: (n) => n,
     };
   if (week <= 2)
@@ -213,12 +231,9 @@ export function weekReview(input: {
   const avgKcal = loggedFoodDays ? totals.kcal / loggedFoodDays : null;
   const avgProtein = loggedFoodDays ? totals.protein / loggedFoodDays : null;
 
-  const trend = weightTrend(weights);
-  const trendAt = (d: ISODate) => [...trend].reverse().find((p) => p.date <= d)?.trend ?? null;
   const recentCount = weights.filter((w) => inWeek(w.date)).length;
-  const now = trendAt(today);
-  const before = trendAt(addDays(today, -7));
-  const trendChange = recentCount >= 3 && now !== null && before !== null ? now - before : null;
+  const weekly = weeklyTrend(weights, today);
+  const trendChange = recentCount >= 3 ? weekly : null;
 
   const rec: string[] = [];
   let adj = 0;

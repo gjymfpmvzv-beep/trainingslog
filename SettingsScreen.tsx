@@ -262,7 +262,7 @@ function HealthCard() {
 }
 
 function TrainingOptions({ settings }: { settings: Settings }) {
-  const toggle = (key: 'warmup' | 'timerSound' | 'keepAwake') => saveSettings({ [key]: !settings[key] });
+  const toggle = (key: 'warmup' | 'timerSound' | 'keepAwake' | 'showRir') => saveSettings({ [key]: !settings[key] });
   return (
     <Card title="Training" icon="dumbbell">
       <label className="switch-row">
@@ -285,6 +285,13 @@ function TrainingOptions({ settings }: { settings: Settings }) {
           <span className="muted small">Während ein Training läuft</span>
         </span>
         <input type="checkbox" role="switch" checked={settings.keepAwake} onChange={() => toggle('keepAwake')} />
+      </label>
+      <label className="switch-row">
+        <span>
+          <strong>RIR-Spalte zeigen</strong>
+          <span className="muted small">Wiederholungen im Tank pro Satz eintragen (für Fortgeschrittene)</span>
+        </span>
+        <input type="checkbox" role="switch" checked={settings.showRir} onChange={() => toggle('showRir')} />
       </label>
       <button className="secondary block" onClick={() => restTimer.test()}>
         Ton testen

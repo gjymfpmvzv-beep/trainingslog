@@ -237,3 +237,72 @@ export function recordsTable(sets: WorkoutSet[]): (ExerciseRecords & { exercise:
     .map(([exercise, lastDate]) => ({ exercise, lastDate, ...exerciseRecords(sets, exercise) }))
     .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || a.exercise.localeCompare(b.exercise, 'de'));
 }
+
+export interface Stall {
+  exercise: string;
+  weeks: number;
+  best: number;
+}
+
+/**
+ * Stillstand: Übung in den letzten 3 Wochen mind. 3× trainiert, aber das beste geschätzte 1RM
+ * liegt nicht über dem Bestwert der 6 Wochen davor. Nur bei Übungen mit Gewicht.
+ */
+export function findStalls(sets: WorkoutSet[], today: ISODate): Stall[] {
+  const recentFrom = addDays(today, -20);
+  const beforeFrom = addDays(today, -62);
+  const by = new Map<string, WorkoutSet[]>();
+  for (const s of sets) if (s.done && s.weight > 0 && s.date >= beforeFrom && s.date <= today) by.set(s.exercise, [...(by.get(s.exercise) ?? []), s]);
+  const out: Stall[] = [];
+  for (const [exercise, xs] of by) {
+    const recent = xs.filter((s) => s.date >= recentFrom);
+    const before = xs.filter((s) => s.date < recentFrom);
+    if (new Set(recent.map((s) => s.date)).size < 3 || new Set(before.map((s) => s.date)).size < 2) continue;
+    const bestRecent = Math.max(...recent.map((s) => estimate1RM(s.weight, s.reps)));
+    const bestBefore = Math.max(...before.map((s) => estimate1RM(s.weight, s.reps)));
+    if (bestRecent <= bestBefore * 1.005) {
+      // Wie lange schon kein neuer Bestwert?
+      const sorted = [...xs].sort((a, b) => a.date.localeCompare(b.date));
+      let best = 0;
+      let lastPr = sorted[0]!.date;
+      for (const s of sorted) {
+        const e = estimate1RM(s.weight, s.reps);
+        if (e > best * 1.005) {
+          best = e;
+          lastPr = s.date;
+        }
+      }
+      const weeks = Math.max(3, Math.floor((fromISO(today).getTime() - fromISO(lastPr).getTime()) / (7 * 864e5)));
+      out.push({ exercise, weeks, best });
+    }
+  }
+  return out.sort((a, b) => b.weeks - a.weeks);
+}
+
+export interface Imbalance {
+  group: string;
+  share: number;
+  suggestion: string;
+}
+
+const SUGGEST: Record<string, string> = {
+  Brust: '1 Brustübung mit 3 Sätzen ergänzen, z. B. Kurzhantel-Bankdrücken oder Fliegende.',
+  Rücken: '1 Zugübung ergänzen, z. B. Kabelrudern oder Latzug.',
+  Schultern: 'Seitheben 2–3 Sätze zusätzlich, 1–2× pro Woche.',
+  Arme: 'Je 2 Sätze Bizeps-Curls und Trizepsdrücken am Ende einer Einheit.',
+  Bauch: '2–3 Sätze Cable Crunch oder Beinheben, 2× pro Woche.',
+  Beine: 'Eine Beinübung mehr, z. B. Beinpresse oder Ausfallschritte.',
+};
+
+/**
+ * Ungleichgewicht: Anteil einer Gruppe an allen Sätzen der letzten 4 Wochen deutlich zu niedrig.
+ * Grenzen: Bauch < 4 %, sonst < 9 %. Erst ab 40 Sätzen, damit wenige Trainings nicht täuschen.
+ */
+export function findImbalances(groups: [string, number][]): Imbalance[] {
+  const total = groups.reduce((t, [, v]) => t + v, 0);
+  if (total < 40) return [];
+  return groups
+    .map(([group, v]) => ({ group, share: (v / total) * 100 }))
+    .filter((g) => g.share < (g.group === 'Bauch' ? 4 : 9))
+    .map((g) => ({ ...g, suggestion: SUGGEST[g.group] ?? '' }));
+}

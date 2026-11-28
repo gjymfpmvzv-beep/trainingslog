@@ -17,6 +17,7 @@ import {
 import type { Settings, WorkoutSet, WorkoutTemplate } from './types';
 import { Card, Empty, EmptyState, Stat, fmt } from './components';
 import { TechniqueSheet } from './ExerciseSheets';
+import { insights } from './insights';
 
 const monthName = (m: string) => fromISO(`${m}-01`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
 const shortDate = (d: string) => fromISO(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
@@ -40,6 +41,7 @@ export function StatsView({ sets, templates, today, settings }: { sets: WorkoutS
   const [showAll, setShowAll] = useState(false);
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const hints = useMemo(() => insights(sets, templates, today), [sets, templates, today]);
   const trained = trainingDates(sets);
   const planned = Object.values(settings.schedule).filter(Boolean).length || 4;
   const streak = weekStreak(trained, today, planned);
@@ -87,6 +89,34 @@ export function StatsView({ sets, templates, today, settings }: { sets: WorkoutS
         <p className="muted small">
           Letzte Woche: {trainingDates(lastWeekSets).size} Trainings, {fmt(vol(lastWeekSets) / 1000, 1)} t Volumen.
         </p>
+      )}
+
+      {(hints.imbalances.length > 0 || hints.stalls.length > 0) && (
+        <Card title="Hinweise" icon="bell">
+          <ul className="hint-list">
+            {hints.imbalances.map((h) => (
+              <li key={h.group}>
+                <strong>
+                  {h.group}: nur {fmt(h.share)} % deiner Sätze
+                </strong>
+                <span className="muted small">Letzte 4 Wochen. Vorschlag: {h.suggestion}</span>
+              </li>
+            ))}
+            {hints.stalls.slice(0, 3).map((h) => (
+              <li key={h.exercise}>
+                <button className="hint-btn" onClick={() => setExercise(h.exercise)}>
+                  <strong>
+                    {h.exercise}: seit {h.weeks} Wochen kein neuer Bestwert
+                  </strong>
+                  <span className="muted small">
+                    Vorschläge: Gewicht ca. 10 % runter und in 2–3 Wochen neu aufbauen · Wiederholungsbereich wechseln · Schlaf, Essen und Pausen prüfen.
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">Faustregeln aus der Trainingspraxis, kein Muss. Bei Schmerzen ärztlich abklären lassen.</p>
+        </Card>
       )}
 
       <Card title={day ? `Körpergrafik ${fromISO(day).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'short' })}` : 'Körpergrafik der letzten 7 Tage'} icon="user">
@@ -196,6 +226,7 @@ function MonthReport({
   const a = stats(month);
   const b = stats(shiftMonth(month, -1));
   const prs = recordEvents(sets).filter((e) => e.date.startsWith(month));
+  const [allPrs, setAllPrs] = useState(false);
   const counts: RegionCounts = regionSets(sets, `${month}-01`, `${month}-31`, targetsOf);
   const radar = radarValues(counts);
   const total = radar.reduce((t, v) => t + v, 0);
@@ -239,7 +270,9 @@ function MonthReport({
             <>
               <h3>Neue Bestleistungen</h3>
               <ul className="pick-list stacked">
-                {latestPerExercise(prs).map((e) => (
+                {latestPerExercise(prs)
+                  .slice(0, allPrs ? undefined : 5)
+                  .map((e) => (
                   <li key={e.exercise}>
                     <button onClick={() => onExercise(e.exercise)}>
                       <span>🏆 {e.exercise}</span>
@@ -250,6 +283,11 @@ function MonthReport({
                   </li>
                 ))}
               </ul>
+              {latestPerExercise(prs).length > 5 && (
+                <button className="link" onClick={() => setAllPrs((v) => !v)}>
+                  {allPrs ? 'Weniger zeigen' : `Alle ${latestPerExercise(prs).length} zeigen`}
+                </button>
+              )}
             </>
           )}
           <p className="muted small">In Klammern: Unterschied zum Vormonat.</p>

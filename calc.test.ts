@@ -202,3 +202,17 @@ describe('Aufwärmsätze', () => {
     expect(isBarbell('Schrägbankdrücken Maschine')).toBe(false);
   });
 });
+
+import { weeklyTrend } from './calc';
+
+describe('Einheitlicher Gewichtstrend', () => {
+  it('kg pro Woche über 21 Tage', () => {
+    const w = Array.from({ length: 30 }, (_, i) => ({ date: addDays('2026-11-28', -i), weight: 90 - i * 0.02 }));
+    const t = weeklyTrend(w, '2026-11-28')!;
+    expect(t).toBeGreaterThan(0.05);
+    expect(t).toBeLessThan(0.15);
+  });
+  it('zu wenig Messungen → null', () => {
+    expect(weeklyTrend([{ date: '2026-11-27', weight: 90 }], '2026-11-28')).toBeNull();
+  });
+});

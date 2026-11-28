@@ -76,3 +76,21 @@ describe('Rekord-Ereignisse', () => {
     expect(t[1]!.heaviest?.weight).toBe(55);
   });
 });
+
+import { findImbalances, findStalls } from './stats';
+
+describe('Hinweise', () => {
+  const S = (date: string, exercise: string, weight: number, reps: number) => ({ date, exercise, weight, reps, done: true, createdAt: 0 });
+  it('erkennt Stillstand', () => {
+    const xs = ['2026-10-01', '2026-10-08', '2026-10-15', '2026-11-12', '2026-11-19', '2026-11-26'].map((d) => S(d, 'Kniebeuge', 80, 8));
+    expect(findStalls(xs, '2026-11-28')[0]?.exercise).toBe('Kniebeuge');
+  });
+  it('kein Stillstand bei Fortschritt', () => {
+    const xs = ['2026-10-01', '2026-10-08', '2026-11-12', '2026-11-19', '2026-11-26'].map((d, i) => S(d, 'Kniebeuge', 80 + i * 2.5, 8));
+    expect(findStalls(xs, '2026-11-28')).toHaveLength(0);
+  });
+  it('Ungleichgewicht ab 40 Sätzen', () => {
+    expect(findImbalances([['Brust', 3], ['Rücken', 20], ['Schultern', 10], ['Arme', 10], ['Bauch', 4], ['Beine', 20]]).map((x) => x.group)).toEqual(['Brust']);
+    expect(findImbalances([['Brust', 1], ['Rücken', 5]])).toHaveLength(0);
+  });
+});

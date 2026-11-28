@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from './db';
+import { fromISO } from './dates';
 import { Modal } from './Modal';
 import { BodyMap } from './BodyMap';
 import { Stat, fmt } from './components';
 import { regionSets, targetsFor } from './anatomy';
 import { muscleLookup, recordEvents } from './stats';
-import { estimate1RM } from './calc';
+import { estimate1RM, lastSession } from './calc';
 import { HealthWorkoutButton } from './Steps';
-import type { WorkoutSet, WorkoutTemplate } from './types';
+import type { DayInfo, WorkoutSet, WorkoutTemplate } from './types';
 
 /** Aktuelle Zeit, jede Sekunde neu (nur wenn aktiv). */
 export function useNow(active: boolean): number {
@@ -85,6 +88,27 @@ export function SessionSummary({
   const byExercise = new Map<string, WorkoutSet[]>();
   for (const s of today) byExercise.set(s.exercise, [...(byExercise.get(s.exercise) ?? []), s]);
   const minutes = Math.round((end - start) / 60000);
+  const days = useLiveQuery(() => db.days.toArray(), [], [] as DayInfo[]);
+  const todayTpl = days.find((d) => d.date === date)?.templateId ?? null;
+  const setDates = new Set(sets.filter((s) => s.done && s.date < date).map((s) => s.date));
+  const prevSame = days
+    .filter((d) => d.date < date && d.templateId === todayTpl && setDates.has(d.date))
+    .sort((a, b) => b.date.localeCompare(a.date))[0]?.date;
+  const prevDate = prevSame ?? [...setDates].sort().pop();
+  const prevSets = prevDate ? sets.filter((s) => s.done && s.date === prevDate) : [];
+  const prevVolume = prevSets.reduce((t, s) => t + s.weight * s.reps, 0);
+  const prevDay = prevDate ? days.find((d) => d.date === prevDate) : undefined;
+  const prevMinutes = prevDay?.startedAt && prevDay.endedAt ? Math.round((prevDay.endedAt - prevDay.startedAt) / 60000) : null;
+  const delta = (n: number, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmt(Math.abs(n), Math.abs(n) % 1 ? 1 : 0)}${unit}`;
+  const exDelta = (name: string, best: WorkoutSet): string | null => {
+    const before = lastSession(sets, name, date);
+    if (!before?.sets.length) return null;
+    const pb = before.sets.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps) ? b : a));
+    if (best.weight > pb.weight) return `↑ ${delta(best.weight - pb.weight, ' kg')}`;
+    if (best.weight === pb.weight && best.reps > pb.reps) return `↑ ${delta(best.reps - pb.reps, ' Wdh.')}`;
+    if (best.weight === pb.weight && best.reps === pb.reps) return '= wie letztes Mal';
+    return '↓ weniger als letztes Mal';
+  };
 
   return (
     <Modal title="Training abgeschlossen" onClose={onClose}>
@@ -100,6 +124,16 @@ export function SessionSummary({
         <Stat label="Volumen" value={volume >= 1000 ? `${fmt(volume / 1000, 1)} t` : kg(volume)} />
         <Stat label="Bestleistungen" value={String(prs.length)} />
       </div>
+      {prevDate && (
+        <div className="compare">
+          <strong>Vergleich mit {fromISO(prevDate).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</strong>
+          <span>
+            Volumen {delta(volume - prevVolume, ' kg')}
+            {prevVolume > 0 ? ` (${delta(Math.round(((volume - prevVolume) / prevVolume) * 100), ' %')})` : ''} · Sätze {delta(today.length - prevSets.length)}
+            {prevMinutes !== null ? ` · Dauer ${delta(minutes - prevMinutes, ' Min.')}` : ''}
+          </span>
+        </div>
+      )}
       {prs.length > 0 && (
         <>
           <h3>🏆 Bestleistungen</h3>
@@ -127,7 +161,10 @@ export function SessionSummary({
             <li key={name}>
               <span>{name}</span>
               <strong>{xs.length} Sätze</strong>
-              <span className="muted small">bester Satz {best.weight > 0 ? `${kg(best.weight)} × ${best.reps}` : `${best.reps} Wdh.`}</span>
+              <span className="muted small">
+                bester Satz {best.weight > 0 ? `${kg(best.weight)} × ${best.reps}` : `${best.reps} Wdh.`}
+                {exDelta(name, best) ? ` · ${exDelta(name, best)}` : ''}
+              </span>
             </li>
           );
         })}

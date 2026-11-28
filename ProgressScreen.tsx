@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from './db';
-import { weightTrend } from './calc';
+import { weeklyTrend, weightTrend } from './calc';
 import { formatDay, todayISO } from './dates';
 import { BodyView } from './BodyView';
 import { CalendarView } from './CalendarView';
@@ -79,6 +79,7 @@ function Overview({ onMeasure }: { onMeasure: () => void }) {
   const weights = body.flatMap((b) => (b.weight !== undefined ? [{ date: b.date, weight: b.weight }] : []));
   const trend = weightTrend(weights);
   const latest = trend[trend.length - 1];
+  const weekly = weeklyTrend(weights, todayISO());
   const latestMeasures = [...body].reverse().find((b) => Object.keys(b.measures).length);
 
   return (
@@ -87,7 +88,10 @@ function Overview({ onMeasure }: { onMeasure: () => void }) {
         <Card tone="hero">
           <p className="eyebrow">Gewichtstrend</p>
           <h2 className="hero-title">{fmt(latest.trend, 1)} kg</h2>
-          <p className="hero-sub">Letzte Messung {fmt(latest.weight, 1)} kg am {formatDay(latest.date)}</p>
+          <p className="hero-sub">
+            Letzte Messung {fmt(latest.weight, 1)} kg am {formatDay(latest.date)}
+            {weekly !== null && ` · Trend ${weekly >= 0 ? '+' : ''}${fmt(weekly, 2)} kg/Woche`}
+          </p>
         </Card>
       ) : (
         <Card>

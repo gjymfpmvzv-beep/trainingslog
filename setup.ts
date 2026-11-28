@@ -4,7 +4,7 @@ import { formulaTdee, targetKcal } from './energy';
 import type { Goal, ISODate, Meal, Settings, TemplateId, WeekSchedule, WorkoutSet } from './types';
 
 /** App-Version (bei jeder Phase erhöhen). */
-export const APP_VERSION = '0.18.0';
+export const APP_VERSION = '0.19.0';
 
 export interface SetupInput {
   goal: Goal;
