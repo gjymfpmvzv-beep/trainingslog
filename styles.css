@@ -426,10 +426,7 @@ a.button.video-link { display: flex; align-items: center; justify-content: cente
 .recipe-grid button { width: 100%; height: 100%; display: grid; gap: 4px; align-content: start; text-align: left; padding: 0 0 10px; overflow: hidden; }
 .recipe-grid button > strong, .recipe-grid button > span { padding: 0 10px; }
 .recipe-grid strong { font-size: 15px; line-height: 1.25; }
-.recipe-art { aspect-ratio: 16 / 10; display: grid; place-items: center; border-radius: 12px 12px 0 0; }
-.recipe-detail .recipe-art { border-radius: var(--radius); aspect-ratio: 16 / 7; margin: 8px 0; }
-.recipe-art svg { width: 44%; height: 44%; fill: none; stroke: rgb(255 255 255 / 0.92); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.stepper-row { align-items: center; margin: 10px 0; }
+.recipe-detail .stepper-row { align-items: center; margin: 10px 0; }
 .stepper { display: inline-flex; align-items: center; gap: 10px; }
 .stepper button { min-width: 44px; min-height: 44px; font-size: 20px; padding: 0; }
 .ingredient-edit select { margin: 6px 0 0; min-height: 40px; font-size: 14px; }
@@ -437,3 +434,40 @@ a.button.video-link { display: flex; align-items: center; justify-content: cente
 .shopping .check-row { justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); margin: 0; }
 .shopping .check-row span:first-of-type { flex: 1; }
 .shopping .check-row.done span { text-decoration: line-through; color: var(--muted); }
+
+/* Rezepte v2: Kochbuch-Aufbau */
+.recipe-art { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px 12px 0 0; background: var(--soft); }
+.recipe-art.large { aspect-ratio: 16 / 10; border-radius: var(--radius); }
+.recipe-grid li { position: relative; }
+.badge-diet { position: absolute; top: 8px; left: 8px; background: rgb(255 255 255 / 0.92); color: #222; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+.recipe-grid .subtitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.filter-panel { background: var(--soft); border-radius: 12px; padding: 10px 12px 2px; margin-bottom: 10px; }
+.filter-row .chips { margin-bottom: 8px; }
+.cover-wrap { position: relative; margin: 8px 0; }
+.photo-btn { position: absolute; right: 10px; bottom: 10px; min-height: 36px; padding: 0 12px; font-size: 13px; background: rgb(255 255 255 / 0.92); color: #222; border-color: transparent; display: inline-flex; align-items: center; }
+.recipe-title { font-size: 24px; margin: 8px 0 2px; }
+.recipe-sub { color: var(--muted); margin: 0 0 8px; }
+.info-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.info-row span { background: var(--soft); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.recipe-stats { grid-template-columns: repeat(4, 1fr); margin-bottom: 6px; }
+.recipe-stats .stat { padding: 8px 6px; text-align: center; }
+.recipe-stats strong { font-size: 17px; }
+.ingredient-list-edit { list-style: none; margin: 0 0 6px; padding: 0; }
+.ingredient-list-edit > li { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.ing-row { display: grid; grid-template-columns: 1fr 64px auto 44px 44px; gap: 4px; align-items: center; }
+.ing-row input { margin: 0; text-align: center; min-height: 40px; padding: 4px; }
+.swap-options { padding: 4px 0 8px; }
+.swap-options .chips { margin: 6px 0 0; }
+.cook-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.cook-steps li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+.step-no { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.nutri { width: 100%; }
+.nutri td, .nutri th { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.tips { padding-left: 18px; }
+.log-box { background: var(--soft); border-radius: var(--radius); padding: 4px 12px 2px; margin-top: 16px; }
+.app-error { margin: 20px 0; padding: 16px; border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.app-error pre { white-space: pre-wrap; font-size: 12px; max-height: 200px; overflow: auto; }
+
+.segmented.nowrap button { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+.recipe-ph.art { padding: 0; overflow: hidden; }
+.recipe-ph.art svg { width: 100%; height: 100%; display: block; }

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, alternatives, catsOf, fitScore, ingredient, perPortion, swapGrams, totals } from './recipeData';
+import { alternatives, dietOf, fitScore, goalsOf, ingredient, perPortion, swapGrams, timeOfRecipe, totals } from './recipeData';
+import { CATALOG } from './recipeCatalog';
 import { guideFor, GUIDED_EXERCISES } from './exerciseGuide';
 import { DEFAULT_TEMPLATES } from './plan';
 
 describe('Rezeptsammlung', () => {
-  it('30 Rezepte mit gültigen Zutaten und plausiblen Makros', () => {
-    expect(CATALOG).toHaveLength(30);
-    expect(new Set(CATALOG.map((r) => r.id)).size).toBe(30);
+  it('50 Rezepte mit gültigen Zutaten und plausiblen Makros', () => {
+    expect(CATALOG).toHaveLength(50);
+    expect(new Set(CATALOG.map((r) => r.id)).size).toBe(50);
     for (const r of CATALOG) {
       for (const [ing, g] of r.items) {
         expect(ingredient(ing), `${r.id}: ${ing}`).not.toBeNull();
@@ -18,6 +19,9 @@ describe('Rezeptsammlung', () => {
       expect(Math.abs(p.kcal - atwater) / p.kcal < 0.15).toBe(true);
       expect(p.kcal > 100 && p.kcal < 1300).toBe(true);
       expect(r.steps.length > 0).toBe(true);
+      expect(r.subtitle.length > 0).toBe(true);
+      // Schrittzeiten passen grob zur Gesamtzeit (parallele Schritte erlaubt)
+      expect(r.steps.every(([, m]) => m > 0 && m <= r.minutes)).toBe(true);
     }
   });
   it('berechnet Makros aus den Zutaten', () => {
@@ -25,14 +29,19 @@ describe('Rezeptsammlung', () => {
     expect(Math.round(t.kcal)).toBe(605);
     expect(t.protein).toBeCloseTo(52.1, 1);
   });
-  it('berechnete Kategorien', () => {
+  it('Ernährungsformen ausgewogen und richtig erkannt', () => {
+    const count = (d: string) => CATALOG.filter((r) => dietOf(r.items) === d).length;
+    for (const d of ['vegan', 'vegetarian', 'fish', 'poultry', 'beef']) expect(count(d) >= 4, d).toBe(true);
+    expect(dietOf(CATALOG.find((r) => r.id === 'linsen-bolognese')!.items)).toBe('vegan');
+    expect(dietOf(CATALOG.find((r) => r.id === 'shakshuka')!.items)).toBe('vegetarian');
+    expect(dietOf(CATALOG.find((r) => r.id === 'bolognese')!.items)).toBe('beef');
+    expect(dietOf(CATALOG.find((r) => r.id === 'lachs-bowl')!.items)).toBe('fish');
+  });
+  it('berechnete Ziele und Zeiten', () => {
     const shake = CATALOG.find((r) => r.id === 'shake-banane-erdnuss')!;
-    expect(catsOf(shake)).toContain('bulk');
-    expect(catsOf(shake)).toContain('quick');
-    expect(catsOf(shake)).toContain('veggie');
-    const chicken = CATALOG.find((r) => r.id === 'haehnchen-reis-brokkoli')!;
-    expect(catsOf(chicken)).toContain('protein');
-    expect(catsOf(chicken)).not.toContain('veggie');
+    expect(goalsOf(shake)).toContain('bulk');
+    expect(timeOfRecipe(shake.minutes)).toBe('q15');
+    expect(goalsOf(CATALOG.find((r) => r.id === 'haehnchen-reis-brokkoli')!)).toContain('protein');
   });
 });
 

@@ -6,6 +6,14 @@ import { FoodPicker, MacroLine } from './FoodSheets';
 import { toast } from './toast';
 import { fmt } from './components';
 import type { Recipe, RecipeItem } from './types';
+import { CATALOG } from './recipeCatalog';
+import { RecipeArt } from './RecipeArt';
+
+function Thumb({ r }: { r: Recipe }) {
+  const c = r.from ? CATALOG.find((x) => x.id === r.from) : undefined;
+  if (c) return <span className="recipe-ph art" aria-hidden="true"><RecipeArt recipe={c} /></span>;
+  return <span className="recipe-ph" aria-hidden="true">{r.name.slice(0, 1).toUpperCase()}</span>;
+}
 
 /** Foto verkleinern (längste Seite max. 900 px, JPEG), damit es klein in der Datenbank liegt. */
 export async function resizeImage(file: File, max = 900): Promise<string> {
@@ -52,7 +60,7 @@ export function Recipes({ onLog }: { onLog: (recipe: Recipe, portions: number) =
             return (
               <li key={r.id}>
                 <button onClick={() => setView({ kind: 'view', id: r.id })}>
-                  {r.photo ? <img src={r.photo} alt="" /> : <span className="recipe-ph" aria-hidden="true">{r.name.slice(0, 1).toUpperCase()}</span>}
+                  {r.photo ? <img src={r.photo} alt="" /> : <Thumb r={r} />}
                   <span className="food-text">
                     <strong>{r.name}</strong>
                     <span className="muted small">

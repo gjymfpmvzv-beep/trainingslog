@@ -132,6 +132,8 @@ export interface Recipe {
   servings: number;
   /** Foto als verkleinertes JPEG (Data-URL), bleibt auf dem Gerät. */
   photo?: string;
+  /** Herkunft aus dem Rezeptkatalog (für die Illustration). */
+  from?: string;
   note?: string;
   updatedAt: number;
 }
@@ -205,6 +207,12 @@ export interface Settings {
   /** Persönlicher Korrekturfaktor der KI-Schätzung und Anzahl Lernschritte. */
   aiFactor: number;
   aiSamples: number;
+}
+
+/** Eigenes Foto zu einem Rezept aus der Sammlung. */
+export interface RecipePhoto {
+  id: string;
+  dataUrl: string;
 }
 
 /** Eintrag der Einkaufsliste. */
