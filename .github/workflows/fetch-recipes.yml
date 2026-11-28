@@ -11,4 +11,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Temporären Zweig löschen
-        run: git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" --delete tmp-rezeptdaten || true
+        run: git init -q && git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" --delete tmp-rezeptdaten || true
