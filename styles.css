@@ -524,3 +524,17 @@ ol.ex-list li { padding: 5px 0; }
 ol.ex-list li span:first-child { display: block; }
 .check-line { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .check-line input { width: auto; }
+
+.top-stats { grid-template-columns: 1fr 1fr; margin-bottom: 4px; }
+.radar { width: 100%; max-width: 320px; display: block; margin: 6px auto; overflow: visible; }
+.radar .grid { fill: none; stroke: currentColor; opacity: 0.14; }
+.radar .axis { fill: var(--muted); font-size: 12px; font-weight: 600; }
+.radar-cur { fill: color-mix(in srgb, var(--accent) 28%, transparent); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.radar-prev { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.7; }
+.radar .pt { fill: var(--accent); }
+.month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.month-nav .icon { min-width: 44px; min-height: 44px; font-size: 22px; }
+ul.share-list { list-style: none; padding: 0; margin: 0; }
+ul.share-list li { display: grid; grid-template-columns: 90px 1fr 48px; gap: 8px; align-items: center; padding: 4px 0; }
+.bars.wide li { grid-template-columns: 128px 1fr 36px; }
+.pick-list.stacked button { display: flex; flex-direction: column; padding: 8px 2px; align-items: flex-start; gap: 2px; text-align: left; }

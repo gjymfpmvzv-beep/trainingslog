@@ -40,7 +40,7 @@ export function ProgressScreen({ settings }: { settings: Settings }) {
         ))}
       </nav>
       {view === 'overview' && <Overview sets={sets} onMeasure={() => setView('body')} />}
-      {view === 'stats' && <StatsView sets={sets} templates={templates} today={today} />}
+      {view === 'stats' && <StatsView sets={sets} templates={templates} today={today} settings={settings} />}
       {view === 'calendar' && <CalendarView sets={sets} days={days} templates={templates} settings={settings} today={today} />}
       {view === 'body' && <BodyView />}
       {view === 'library' && <LibraryView />}

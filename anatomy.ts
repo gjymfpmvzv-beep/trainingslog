@@ -202,3 +202,15 @@ export function regionSets(
   }
   return out;
 }
+
+/** Sechs Achsen für das Netzdiagramm. */
+export const RADAR_GROUPS: [string, Region[]][] = [
+  ['Brust', ['chest']],
+  ['Rücken', ['lats', 'upperBack', 'lowerBack']],
+  ['Schultern', ['frontDelt', 'sideDelt', 'rearDelt']],
+  ['Arme', ['biceps', 'triceps', 'forearms']],
+  ['Bauch', ['abs']],
+  ['Beine', ['quads', 'hamstrings', 'glutes', 'adductors', 'calves']],
+];
+
+export const radarValues = (c: RegionCounts): number[] => RADAR_GROUPS.map(([, rs]) => rs.reduce((t, r) => t + c[r], 0));

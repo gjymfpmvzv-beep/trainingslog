@@ -61,3 +61,18 @@ describe('Auswertungen', () => {
     expect(h[1]?.e1rm).toBeCloseTo(104.5, 1);
   });
 });
+
+import { recordEvents, recordsTable } from './stats';
+
+describe('Rekord-Ereignisse', () => {
+  const W = (date: string, exercise: string, weight: number, reps: number, createdAt: number) => ({ date, exercise, weight, reps, done: true, createdAt });
+  const xs = [W('2026-10-01', 'A', 50, 8, 1), W('2026-10-08', 'A', 50, 8, 2), W('2026-10-15', 'A', 55, 8, 3), W('2026-11-01', 'B', 20, 10, 4)];
+  it('zählt nur echte Verbesserungen', () => {
+    expect(recordEvents(xs).map((e) => e.date)).toEqual(['2026-10-15']);
+  });
+  it('Tabelle: zuletzt trainierte zuerst', () => {
+    const t = recordsTable(xs);
+    expect(t.map((r) => r.exercise)).toEqual(['B', 'A']);
+    expect(t[1]!.heaviest?.weight).toBe(55);
+  });
+});

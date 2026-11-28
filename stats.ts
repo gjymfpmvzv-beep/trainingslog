@@ -206,3 +206,34 @@ export function exerciseRecords(sets: WorkoutSet[], exercise: string): ExerciseR
   for (const [date, value] of session) if (!r.bestSessionVolume || value > r.bestSessionVolume.value) r.bestSessionVolume = { value, date };
   return r;
 }
+
+export interface RecordEvent {
+  date: ISODate;
+  exercise: string;
+  weight: number;
+  reps: number;
+  e1rm: number;
+}
+
+/** Alle Sätze, die das bisher beste geschätzte 1RM einer Übung übertroffen haben (erster Satz zählt nicht). */
+export function recordEvents(sets: WorkoutSet[]): RecordEvent[] {
+  const done = sets.filter((s) => s.done).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+  const best = new Map<string, number>();
+  const out: RecordEvent[] = [];
+  for (const s of done) {
+    const e = estimate1RM(s.weight, s.reps);
+    const prev = best.get(s.exercise);
+    if (prev !== undefined && e > prev + 1e-9) out.push({ date: s.date, exercise: s.exercise, weight: s.weight, reps: s.reps, e1rm: e });
+    if (prev === undefined || e > prev) best.set(s.exercise, e);
+  }
+  return out;
+}
+
+/** Trainierte Übungen mit Rekorden, zuletzt trainierte zuerst. */
+export function recordsTable(sets: WorkoutSet[]): (ExerciseRecords & { exercise: string; lastDate: ISODate })[] {
+  const last = new Map<string, ISODate>();
+  for (const s of sets) if (s.done && (last.get(s.exercise) ?? '') < s.date) last.set(s.exercise, s.date);
+  return [...last.entries()]
+    .map(([exercise, lastDate]) => ({ exercise, lastDate, ...exerciseRecords(sets, exercise) }))
+    .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || a.exercise.localeCompare(b.exercise, 'de'));
+}
