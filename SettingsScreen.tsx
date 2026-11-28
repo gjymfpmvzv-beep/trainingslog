@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { applyImport, db, deleteAllData, exportAll, saveSettings } from './db';
+import { applyImport, db, deleteAllData, demoCount, exportAll, loadDemo, removeDemo, saveSettings } from './db';
+import { buildDemo } from './demo';
+import { toast } from './toast';
 import { carbsForTarget, kcalFromMacros } from './calc';
 import { formatDay, todayISO } from './dates';
 import { APP_VERSION, mealsCsv, saveFile, setsCsv } from './setup';
@@ -208,6 +210,7 @@ export function SettingsScreen({
         </button>
       </Card>
 
+      <DemoCard settings={settings} />
       <Card title="Einrichtung" icon="list">
         <p className="muted">Ziel, Startwerte und Trainingstage neu festlegen. Deine Daten bleiben erhalten.</p>
         <button onClick={onRestartSetup}>Einrichtung erneut starten</button>
@@ -290,6 +293,53 @@ function TrainingOptions({ settings }: { settings: Settings }) {
         Vibration und Mitteilungen bei gesperrtem Bildschirm erlaubt Apple für Web-Apps nicht. Ton und „Bildschirm anlassen“ funktionieren, solange die App
         im Vordergrund ist.
       </p>
+    </Card>
+  );
+}
+
+function DemoCard({ settings }: { settings: Settings }) {
+  const count = useLiveQuery(demoCount, [], 0);
+  const [busy, setBusy] = useState(false);
+  const load = async () => {
+    setBusy(true);
+    try {
+      const templates = await db.templates.orderBy('order').toArray();
+      await loadDemo(buildDemo({ today: todayISO(), templates, settings }));
+      toast('6 Monate Demodaten geladen');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      const n = await removeDemo();
+      toast(`${n} Demo-Einträge entfernt`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title="Demodaten (Simulation)" icon="play">
+      <p className="muted">
+        Füllt die App mit 6 Monaten fiktivem Alltag: Training nach deinem Plan, Gewicht, Maße, Essen, Schritte und Check-ins – inklusive Urlaub und
+        Krankheitstagen. Deine echten Einträge bleiben unverändert und werden nie überschrieben.
+      </p>
+      {count > 0 ? (
+        <div className="button-col">
+          <button className="secondary" disabled={busy} onClick={load}>
+            Neu erzeugen
+          </button>
+          <button className="danger-outline" disabled={busy} onClick={remove}>
+            Demodaten entfernen
+          </button>
+        </div>
+      ) : (
+        <button className="primary block" disabled={busy} onClick={load}>
+          {busy ? 'Wird erzeugt …' : '6 Monate Demodaten laden'}
+        </button>
+      )}
+      <p className="muted small">Demodaten sind nicht in der Sicherung enthalten.</p>
     </Card>
   );
 }

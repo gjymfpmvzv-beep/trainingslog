@@ -138,6 +138,7 @@ export async function exportAll(): Promise<string> {
     db.steps.toArray(),
   ]);
   const strip = <T extends { id?: number }>(rows: T[]) => rows.map(({ id: _id, ...rest }) => rest);
+  const real = <T,>(rows: T[]): T[] => rows.filter((x) => !(x as { demo?: boolean }).demo);
   return JSON.stringify(
     {
       app: 'trainingslog',
@@ -145,18 +146,18 @@ export async function exportAll(): Promise<string> {
       exportedAt: new Date().toISOString(),
       // Der KI-Schlüssel bleibt auf dem Gerät.
       settings: { ...settings, aiKey: '' },
-      sets: strip(sets),
-      meals: strip(meals),
-      body,
-      days,
+      sets: strip(real(sets as WorkoutSet[])),
+      meals: strip(real(meals as Meal[])),
+      body: real(body),
+      days: real(days),
       templates,
-      feedback,
+      feedback: real(feedback),
       // Aus Open Food Facts nur Favoriten exportieren, eigene Lebensmittel immer.
       foods: foods.filter((f) => f.source === 'own' || f.favorite),
       recipes,
-      checkins,
+      checkins: real(checkins),
       gear,
-      steps,
+      steps: real(steps),
     },
     null,
     2,
@@ -202,3 +203,43 @@ export async function requestPersistence(): Promise<boolean> {
     return false;
   }
 }
+
+/** Demodaten laden. Tage mit echten Einträgen (Gewicht, Tag, Schritte, Check-in) werden nicht überschrieben. */
+export async function loadDemo(bundle: import('./demo').DemoBundle): Promise<void> {
+  await removeDemo();
+  const [body, days, steps, checkins, realSetDates] = await Promise.all([
+    db.body.toArray(),
+    db.days.toArray(),
+    db.steps.toArray(),
+    db.checkins.toArray(),
+    db.sets.filter((s) => !s.demo).toArray(),
+  ]);
+  const has = (rows: { date: string }[]) => new Set(rows.map((x) => x.date));
+  const bodyD = has(body), daysD = has(days), stepsD = has(steps), ciD = has(checkins), setD = has(realSetDates);
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.feedback, db.checkins, db.steps], async () => {
+    await db.sets.bulkAdd(bundle.sets.filter((s) => !setD.has(s.date)));
+    await db.meals.bulkAdd(bundle.meals);
+    await db.body.bulkPut(bundle.body.filter((b) => !bodyD.has(b.date)));
+    await db.days.bulkPut(bundle.days.filter((d) => !daysD.has(d.date) && !setD.has(d.date)));
+    await db.feedback.bulkPut(bundle.feedback.filter((f) => !setD.has(f.date)));
+    await db.checkins.bulkPut(bundle.checkins.filter((c) => !ciD.has(c.date)));
+    await db.steps.bulkPut(bundle.steps.filter((x) => !stepsD.has(x.date)));
+  });
+}
+
+/** Alle Demodaten entfernen; echte Einträge bleiben. */
+export async function removeDemo(): Promise<number> {
+  let n = 0;
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.feedback, db.checkins, db.steps], async () => {
+    n += await db.sets.filter((x) => x.demo === true).delete();
+    n += await db.meals.filter((x) => x.demo === true).delete();
+    n += await db.body.filter((x) => x.demo === true).delete();
+    n += await db.days.filter((x) => x.demo === true).delete();
+    n += await db.feedback.filter((x) => x.demo === true).delete();
+    n += await db.checkins.filter((x) => x.demo === true).delete();
+    n += await db.steps.filter((x) => x.demo === true).delete();
+  });
+  return n;
+}
+
+export const demoCount = async () => (await db.sets.filter((x) => x.demo === true).count()) + (await db.meals.filter((x) => x.demo === true).count());

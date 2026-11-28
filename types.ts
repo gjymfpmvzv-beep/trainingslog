@@ -40,6 +40,8 @@ export interface MuscleFeedback {
   soreness: Level;
   /** Belastung: 0 leicht, 1 passend, 2 zu viel. */
   workload: Level;
+  /** Demodaten (Simulation), lassen sich gesammelt entfernen. */
+  demo?: boolean;
 }
 
 /** Progression: erst Wiederholungen bis zum oberen Ende, oder gleich Gewicht steigern. */
@@ -78,6 +80,8 @@ export interface WorkoutSet {
   note?: string;
   /** Zeitstempel für die Reihenfolge innerhalb eines Tages. */
   createdAt: number;
+  /** Demodaten (Simulation), lassen sich gesammelt entfernen. */
+  demo?: boolean;
 }
 
 export type MealSource = 'manual' | 'preset' | 'food-db' | 'recipe' | 'quick' | 'ai' | 'import';
@@ -105,6 +109,8 @@ export interface Meal {
   foodCode?: string;
   /** Nährwerte pro 100 g zum Zeitpunkt des Eintrags, damit die Menge später änderbar ist. */
   per100?: Per100;
+  /** Demodaten (Simulation), lassen sich gesammelt entfernen. */
+  demo?: boolean;
 }
 
 /** Ein Lebensmittel: aus Open Food Facts (Code = Barcode) oder selbst angelegt (Code beginnt mit „own-“). */
@@ -146,6 +152,8 @@ export interface BodyEntry {
   date: ISODate;
   weight?: number;
   measures: Partial<Record<MeasureKey, number>>;
+  /** Demodaten (Simulation), lassen sich gesammelt entfernen. */
+  demo?: boolean;
 }
 
 export type PhotoPose = 'front' | 'side' | 'back';
@@ -174,6 +182,8 @@ export interface DayInfo {
   /** Trainingsbeginn und -ende (Zeitstempel ms). */
   startedAt?: number;
   endedAt?: number;
+  /** Demodaten (Simulation), lassen sich gesammelt entfernen. */
+  demo?: boolean;
 }
 
 /** Schritte eines Tages (aus Health über Kurzbefehl oder von Hand). */
@@ -182,6 +192,8 @@ export interface StepEntry {
   steps: number;
   source: 'health' | 'manual';
   updatedAt: number;
+  /** Demodaten (Simulation), lassen sich gesammelt entfernen. */
+  demo?: boolean;
 }
 
 /** Gerät im eigenen Studio zu einer Übung (Nummer und/oder Foto). */
@@ -279,6 +291,8 @@ export interface CheckIn {
   kcal: number;
   trend?: number;
   intakeAvg?: number;
+  /** Demodaten (Simulation), lassen sich gesammelt entfernen. */
+  demo?: boolean;
 }
 
 export const DEFAULT_SCHEDULE: WeekSchedule = {
