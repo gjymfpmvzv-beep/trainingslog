@@ -11,21 +11,26 @@ import { SettingsScreen } from './SettingsScreen';
 import { useToast } from './toast';
 import { TrainingScreen } from './TrainingScreen';
 import { DEFAULT_SETTINGS } from './types';
-import { WeekScreen } from './WeekScreen';
+import { TodayScreen } from './TodayScreen';
+import { Icon, type IconName } from './icons';
 import { formatSeconds } from './workout';
 
 const TABS = [
-  { id: 'training', label: 'Training', icon: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12' },
-  { id: 'essen', label: 'Ernährung', icon: 'M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10' },
-  { id: 'fortschritt', label: 'Fortschritt', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-  { id: 'woche', label: 'Woche', icon: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5' },
-  { id: 'einstellungen', label: 'Mehr', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
-] as const;
+  { id: 'heute', label: 'Heute', icon: 'home' },
+  { id: 'training', label: 'Training', icon: 'dumbbell' },
+  { id: 'essen', label: 'Ernährung', icon: 'food' },
+  { id: 'fortschritt', label: 'Fortschritt', icon: 'chart' },
+  { id: 'profil', label: 'Profil', icon: 'user' },
+] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 type TabId = (typeof TABS)[number]['id'] | 'plan' | 'entdecken';
+
+/** Alte Adressen (z. B. aus Kalender-Erinnerungen) weiter unterstützen. */
+const ALIAS: Record<string, TabId> = { woche: 'heute', einstellungen: 'profil' };
 
 const readHash = (): TabId => {
   const h = location.hash.slice(1);
-  return h === 'plan' || h === 'entdecken' || TABS.some((t) => t.id === h) ? (h as TabId) : 'training';
+  if (ALIAS[h]) return ALIAS[h]!;
+  return h === 'plan' || h === 'entdecken' || TABS.some((t) => t.id === h) ? (h as TabId) : 'heute';
 };
 
 export default function App() {
@@ -65,7 +70,7 @@ export default function App() {
           settings={settings}
           onDone={() => {
             setForceSetup(false);
-            go('training');
+            go('heute');
           }}
         />
       </main>
@@ -79,8 +84,8 @@ export default function App() {
         {tab === 'plan' && <PlanEditor settings={settings} onBack={() => go('training')} />}
         {tab === 'essen' && <NutritionScreen settings={settings} />}
         {tab === 'fortschritt' && <ProgressScreen settings={settings} />}
-        {tab === 'woche' && <WeekScreen settings={settings} />}
-        {tab === 'einstellungen' && (
+        {tab === 'heute' && <TodayScreen settings={settings} onTraining={() => go('training')} onProfile={() => go('profil')} />}
+        {tab === 'profil' && (
           <SettingsScreen settings={settings} onEditPlan={() => go('plan')} onRestartSetup={() => setForceSetup(true)} />
         )}
       </main>
@@ -93,9 +98,7 @@ export default function App() {
             aria-current={tab === t.id || (t.id === 'training' && (tab === 'plan' || tab === 'entdecken')) ? 'page' : undefined}
             onClick={() => go(t.id)}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={t.icon} />
-            </svg>
+            <Icon name={t.icon} size={24} />
             <span>{t.label}</span>
           </button>
         ))}

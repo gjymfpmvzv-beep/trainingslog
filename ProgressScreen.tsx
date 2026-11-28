@@ -1,26 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from './db';
-import { bestSets, weightTrend } from './calc';
+import { weightTrend } from './calc';
 import { formatDay, todayISO } from './dates';
 import { BodyView } from './BodyView';
 import { CalendarView } from './CalendarView';
 import { LibraryView } from './LibraryView';
-import { BodyCheck, Deficits, FormCheck } from './CameraTools';
-import { StatsView, StrengthHistory } from './StatsView';
-import { Modal } from './Modal';
+import { BodyCheck, Deficits } from './CameraTools';
+import { RecordsList, StatsView } from './StatsView';
+import { TechniqueSheet } from './ExerciseSheets';
 import { MEASURE_KEYS, MEASURE_LABELS, type BodyEntry, type DayInfo, type Settings, type WorkoutSet, type WorkoutTemplate } from './types';
 import { Card, Empty, Stat, fmt } from './components';
 import { WeightChart } from './WeightChart';
-import { StepsCard } from './Steps';
 
 const VIEWS = [
   { id: 'overview', label: 'Übersicht' },
   { id: 'stats', label: 'Statistik' },
-  { id: 'calendar', label: 'Kalender' },
-  { id: 'body', label: 'Körper' },
-  { id: 'library', label: 'Übungen' },
-  { id: 'camera', label: 'KI-Kamera' },
+  { id: 'exercises', label: 'Übungen' },
 ] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 
@@ -30,63 +26,77 @@ export function ProgressScreen({ settings }: { settings: Settings }) {
   const sets = useLiveQuery(() => db.sets.toArray(), [], [] as WorkoutSet[]);
   const templates = useLiveQuery(() => db.templates.toArray(), [], [] as WorkoutTemplate[]);
   const days = useLiveQuery(() => db.days.toArray(), [], [] as DayInfo[]);
+  const [open, setOpen] = useState<string | null>(null);
 
   return (
     <>
-      <nav className="subnav" aria-label="Fortschritt">
+      <header className="page-head">
+        <h1 className="page-title">Fortschritt</h1>
+      </header>
+      <nav className="segmented seg-nav" aria-label="Fortschritt">
         {VIEWS.map((v) => (
-          <button key={v.id} aria-current={view === v.id ? 'page' : undefined} onClick={() => setView(v.id)}>
+          <button key={v.id} role="radio" aria-checked={view === v.id} onClick={() => setView(v.id)}>
             {v.label}
           </button>
         ))}
       </nav>
       {view === 'overview' && (
         <>
-          <StepsCard settings={settings} />
-          <Overview sets={sets} onMeasure={() => setView('body')} />
+          <Overview onMeasure={() => document.getElementById('koerper')?.scrollIntoView({ behavior: 'smooth' })} />
+          <div id="koerper">
+            <BodyView />
+          </div>
+          <details className="lab">
+            <summary>KI-Kamera (experimentell)</summary>
+            <p className="muted small">Grobe Schätzungen aus Fotos. Ersetzt keine Messung mit Maßband und Waage.</p>
+            <BodyCheck />
+            <Deficits sets={sets} templates={templates} />
+          </details>
         </>
       )}
-      {view === 'stats' && <StatsView sets={sets} templates={templates} today={today} settings={settings} />}
-      {view === 'calendar' && <CalendarView sets={sets} days={days} templates={templates} settings={settings} today={today} />}
-      {view === 'body' && <BodyView />}
-      {view === 'library' && <LibraryView />}
-      {view === 'camera' && (
+      {view === 'stats' && (
         <>
-          <BodyCheck />
-          <Deficits sets={sets} templates={templates} />
-          <FormCheck />
+          <StatsView sets={sets} templates={templates} today={today} settings={settings} />
+          <CalendarView sets={sets} days={days} templates={templates} settings={settings} today={today} />
         </>
       )}
+      {view === 'exercises' && (
+        <>
+          <Card title="Deine Rekorde" icon="trophy">
+            <RecordsList sets={sets} onOpen={setOpen} />
+          </Card>
+          <LibraryView />
+        </>
+      )}
+      {open && <TechniqueSheet name={open} search={open} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
-function Overview({ sets, onMeasure }: { sets: WorkoutSet[]; onMeasure: () => void }) {
+function Overview({ onMeasure }: { onMeasure: () => void }) {
   const body = useLiveQuery(() => db.body.orderBy('date').toArray(), [], [] as BodyEntry[]);
-  const [exercise, setExercise] = useState<string | null>(null);
 
   const weights = body.flatMap((b) => (b.weight !== undefined ? [{ date: b.date, weight: b.weight }] : []));
   const trend = weightTrend(weights);
   const latest = trend[trend.length - 1];
   const latestMeasures = [...body].reverse().find((b) => Object.keys(b.measures).length);
-  const prs = bestSets(sets);
 
   return (
     <>
       <Card tone="hero">
         <p className="eyebrow">Gewichtstrend</p>
-        <h1>{latest ? `${fmt(latest.trend, 1)} kg` : '–'}</h1>
+        <h2 className="hero-title">{latest ? `${fmt(latest.trend, 1)} kg` : '–'}</h2>
         <p className="hero-sub">
           {latest ? `Letzte Messung ${fmt(latest.weight, 1)} kg am ${formatDay(latest.date)}` : 'Noch keine Messung'}
         </p>
       </Card>
-      <Card title="Verlauf">
+      <Card title="Gewichtsverlauf" icon="scale">
         <WeightChart points={trend} />
         <button className="block" onClick={onMeasure}>
           Gewicht, Maße oder Foto eintragen
         </button>
       </Card>
-      <Card title="Körpermaße">
+      <Card title="Körpermaße" icon="user">
         {latestMeasures ? (
           <div className="stats">
             {MEASURE_KEYS.map((k) => (
@@ -97,44 +107,6 @@ function Overview({ sets, onMeasure }: { sets: WorkoutSet[]; onMeasure: () => vo
           <Empty>Noch keine Maße eingetragen.</Empty>
         )}
       </Card>
-      <Card title="Bestleistungen">
-        {prs.length ? (
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Übung</th>
-                  <th className="num">Bester Satz</th>
-                  <th className="num">ca. 1RM</th>
-                </tr>
-              </thead>
-              <tbody>
-                {prs.map((p) => (
-                  <tr key={p.exercise}>
-                    <td>
-                      <button className="link" onClick={() => setExercise(p.exercise)}>
-                        {p.exercise}
-                      </button>
-                    </td>
-                    <td className="num">
-                      {fmt(p.set.weight, 1)}×{p.set.reps}
-                    </td>
-                    <td className="num">{fmt(p.e1rm, 1)} kg</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <Empty>Erscheint nach dem ersten Training.</Empty>
-        )}
-      </Card>
-      {prs.length > 0 && <p className="muted small">Tippe eine Übung an, um den Kraftverlauf zu sehen.</p>}
-      {exercise && (
-        <Modal title={exercise} onClose={() => setExercise(null)}>
-          <StrengthHistory sets={sets} exercise={exercise} />
-        </Modal>
-      )}
     </>
   );
 }

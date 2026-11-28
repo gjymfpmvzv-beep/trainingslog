@@ -579,3 +579,58 @@ a.button { display: flex; align-items: center; justify-content: center; text-dec
 .target-value { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .target-last { font-size: 13px; color: var(--muted); }
 .tool-row.more { margin-top: -4px; }
+
+
+/* ===== Design-System (v0.15) ===== */
+:root {
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  --fs-s: 13px; --fs-m: 16px; --fs-l: 20px; --fs-xl: 30px;
+}
+.page-head { padding: var(--s2) 0 var(--s3); }
+.page-head .muted { margin: 0; }
+.page-title { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
+.hero-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 6px; color: inherit; }
+.card { margin-bottom: var(--s3); }
+.card-head { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); }
+.card-head h2 { margin: 0; flex: 1; font-size: 18px; }
+.card-icon { width: 34px; height: 34px; border-radius: 10px; background: var(--soft); display: grid; place-items: center; color: var(--ink); flex: none; }
+.card-action { flex: none; }
+.icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+button .icon, .button .icon { margin-right: 2px; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* Knöpfe: Haupt (primary), Neben (secondary), Text (link) */
+button.secondary { background: var(--soft); border-color: transparent; color: var(--ink); font-weight: 600; }
+button.link { text-decoration: none; font-weight: 600; font-size: 15px; color: var(--accent); min-height: 36px; }
+button.pill { min-height: 38px; padding: 0 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 14px; color: var(--ink); }
+.head-actions { display: flex; gap: var(--s2); }
+.hero-btn { display: inline-flex; align-items: center; gap: 6px; }
+.hero-btn.ghost { background: transparent; color: inherit; border: 1.5px solid currentColor; }
+
+/* Tab-Leiste */
+.tabbar button { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; font-weight: 600; }
+.tabbar button[aria-current='page'] { color: var(--accent); box-shadow: none; }
+.tabbar button .icon { stroke-width: 1.9; }
+
+/* Unterbereiche als Segmente */
+.seg-nav { margin-bottom: var(--s3); }
+
+/* Aufgaben auf „Heute“ */
+.task-list { list-style: none; margin: 0; padding: 0; }
+.task-list li { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+.task-list li:last-child { border-bottom: 0; }
+.task-list li.done { color: var(--muted); }
+.task-icon { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; flex: none; }
+.task-list li.done .task-icon { background: color-mix(in srgb, var(--ok) 18%, var(--card)); color: var(--ok); }
+.task-form { display: flex; gap: var(--s2); flex: 1; }
+.task-form input { flex: 1; }
+.task-btn { all: unset; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 600; }
+
+/* Leere Zustände */
+.empty-state { display: grid; justify-items: center; text-align: center; gap: var(--s2); padding: var(--s4) var(--s2); }
+.empty-icon { width: 52px; height: 52px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; color: var(--muted); }
+.empty-state p { margin: 0; max-width: 30ch; }
+
+/* Labor (versteckt) */
+details.lab { margin: var(--s4) 0; }
+details.lab > summary { font-weight: 600; color: var(--muted); padding: var(--s2) 0; cursor: pointer; }

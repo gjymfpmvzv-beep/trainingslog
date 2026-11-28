@@ -59,15 +59,14 @@ export function WeekScreen({ settings }: { settings: Settings }) {
 
   return (
     <>
-      <Card tone="hero">
-        <p className="eyebrow">Letzte 7 Tage</p>
-        <h1>
-          {r.trainings} / {planned} Trainings
-        </h1>
-        <p className="hero-sub">Essen an {r.loggedFoodDays} von 7 Tagen eingetragen</p>
+      <Card title="Letzte 7 Tage" icon="calendar">
+        <div className="stats">
+          <Stat label="Trainings" value={`${r.trainings} / ${planned}`} />
+          <Stat label="Essen eingetragen" value={`${r.loggedFoodDays} von 7 Tagen`} />
+        </div>
       </Card>
 
-      <Card title={due ? 'Wochen-Check-in fällig' : 'Wochen-Check-in'}>
+      <Card title={due ? 'Wochen-Check-in fällig' : 'Wochen-Check-in'} icon="flag">
         <div className="stats">
           <Stat label="Geschätzter Verbrauch" value={`${fmt(est.tdee)} kcal`} />
           <Stat label="Neues Ziel" value={`${fmt(newKcal)} kcal`} />
@@ -83,7 +82,7 @@ export function WeekScreen({ settings }: { settings: Settings }) {
         </p>
         {est.confidence < 0.35 && (
           <p className="muted small">
-            Noch wenig Daten: Die Schätzung stützt sich vor allem auf {last ? 'den letzten Check-in' : 'die Formel aus deinem Profil (Mehr → Profil)'}. Je mehr Tage
+            Noch wenig Daten: Die Schätzung stützt sich vor allem auf {last ? 'den letzten Check-in' : 'die Formel aus deinem Profil (Profil → Ziele)'}. Je mehr Tage
             du Essen einträgst und dich wiegst (ideal täglich), desto genauer wird sie. Tage unter 800 kcal zählen als unvollständig und werden ignoriert.
           </p>
         )}

@@ -6,6 +6,7 @@ import { formatDay, todayISO } from './dates';
 import { APP_VERSION, mealsCsv, saveFile, setsCsv } from './setup';
 import { ImportError, parseImport } from './importParser';
 import type { ProgressionMode, Settings, Theme } from './types';
+import { HealthGuide } from './Steps';
 import { Card, fmt } from './components';
 import { ProfileCard, ReminderCard } from './ProfileCards';
 import { AiSetup } from './FoodPhoto';
@@ -84,13 +85,16 @@ export function SettingsScreen({
 
   return (
     <>
+      <header className="page-head">
+        <h1 className="page-title">Profil</h1>
+      </header>
       {status && (
         <p className={`status ${status.kind}`} role="status">
           {status.text}
         </p>
       )}
 
-      <Card title="Ziele">
+      <Card title="Ziele" icon="flag">
         <form onSubmit={saveGoals} className="form-grid">
           <label>
             Kalorien
@@ -133,18 +137,19 @@ export function SettingsScreen({
       <ProfileCard settings={settings} />
       <ReminderCard settings={settings} />
 
-      <Card title="KI-Foto (Essen)">
+      <HealthCard />
+      <Card title="KI-Foto (Essen)" icon="food">
         <AiSetup settings={settings} compact />
       </Card>
 
-      <Card title="Trainingsplan">
+      <Card title="Trainingsplan" icon="dumbbell">
         <p className="muted">Einheiten, Übungen, Sätze, Wiederholungen, Pausen und Wochenplan anpassen.</p>
         <button className="primary" onClick={onEditPlan}>
           Trainingsplan bearbeiten
         </button>
       </Card>
 
-      <Card title="Progression">
+      <Card title="Progression" icon="chart">
         <p className="muted">Wie die App dir sagt, wann du steigern sollst.</p>
         <div className="segmented two" role="radiogroup" aria-label="Progression">
           {(['reps', 'weight'] as ProgressionMode[]).map((m) => (
@@ -160,7 +165,7 @@ export function SettingsScreen({
         </p>
       </Card>
 
-      <Card title="Darstellung">
+      <Card title="Darstellung" icon="gear">
         <div className="segmented" role="radiogroup" aria-label="Farbschema">
           {(['system', 'light', 'dark'] as Theme[]).map((t) => (
             <button key={t} role="radio" aria-checked={settings.theme === t} onClick={() => saveSettings({ theme: t })}>
@@ -170,7 +175,7 @@ export function SettingsScreen({
         </div>
       </Card>
 
-      <Card title="Daten">
+      <Card title="Daten" icon="shield">
         <p className="muted">
           Gespeichert auf diesem Gerät: {counts?.sets ?? 0} Sätze, {counts?.meals ?? 0} Mahlzeiten, {counts?.body ?? 0}{' '}
           Messungen. Exportiere regelmäßig als Sicherung.
@@ -201,12 +206,12 @@ export function SettingsScreen({
         </button>
       </Card>
 
-      <Card title="Einrichtung">
+      <Card title="Einrichtung" icon="list">
         <p className="muted">Ziel, Startwerte und Trainingstage neu festlegen. Deine Daten bleiben erhalten.</p>
         <button onClick={onRestartSetup}>Einrichtung erneut starten</button>
       </Card>
 
-      <Card title="Über die App">
+      <Card title="Über die App" icon="user">
         <p className="muted small">
           Trainingslog · Version {APP_VERSION} · Daten nur auf diesem Gerät, keine Tracker, keine Werbung. Übungen: free-exercise-db (Public Domain).
           Lebensmittel: Open Food Facts (ODbL). Keine medizinische Beratung – bei Schmerzen oder Beschwerden bitte ärztlich abklären.
@@ -235,5 +240,18 @@ export function SettingsScreen({
         )}
       </Card>
     </>
+  );
+}
+
+function HealthCard() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card title="Apple Health" icon="heart">
+      <p className="muted">Schritte holen und Trainings eintragen über die App „Kurzbefehle“.</p>
+      <button className="secondary block" onClick={() => setOpen(true)}>
+        Anleitung öffnen
+      </button>
+      {open && <HealthGuide onClose={() => setOpen(false)} />}
+    </Card>
   );
 }

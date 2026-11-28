@@ -152,9 +152,6 @@ export function StatsView({ sets, templates, today, settings }: { sets: WorkoutS
 
       <MonthReport sets={sets} month={month} today={today} targetsOf={targetsOf} onMonth={setMonth} onExercise={setExercise} />
 
-      <Card title="Rekorde">
-        <RecordsList sets={sets} onOpen={setExercise} />
-      </Card>
 
       {exercise && <TechniqueSheet name={exercise} search={exercise} onClose={() => setExercise(null)} />}
     </>
@@ -252,7 +249,7 @@ const latestPerExercise = <T extends { exercise: string; date: string }>(xs: T[]
   return [...m.values()].sort((a, b) => b.date.localeCompare(a.date));
 };
 
-function RecordsList({ sets, onOpen }: { sets: WorkoutSet[]; onOpen: (e: string) => void }) {
+export function RecordsList({ sets, onOpen }: { sets: WorkoutSet[]; onOpen: (e: string) => void }) {
   const [q, setQ] = useState('');
   const rows = recordsTable(sets).filter((r) => !q.trim() || r.exercise.toLowerCase().includes(q.trim().toLowerCase()));
   if (!sets.some((s) => s.done)) return <Empty>Erscheint nach dem ersten Training.</Empty>;

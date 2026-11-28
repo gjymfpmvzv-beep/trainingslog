@@ -4,14 +4,13 @@ import { db, patchDay } from './db';
 import { estimate1RM, lastSession, phaseFor, progressionHint, todayTarget, weekNumber, weightStep } from './calc';
 import { FEEDBACK_QUESTIONS, MUSCLE_LABELS, distributeSets, isLastOfMuscle, mesoOf, muscleFor, setAdjustments, setDelta } from './feedback';
 import { formatDay, fromISO, todayISO } from './dates';
-import { checkinDue } from './energy';
-import { backupDue } from './setup';
 import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
 import { Modal } from './Modal';
 import { FormCheck, movementFor } from './CameraTools';
 import { restTimer } from './restTimer';
 import { toast } from './toast';
 import { Card, fmt } from './components';
+import { Icon } from './icons';
 import type { DayInfo, Gear, Level, Muscle, MuscleFeedback, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
 import { FREE_ID, exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
 import { newExercise } from './plan';
@@ -65,27 +64,29 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
 
   return (
     <>
-      <header className="screen-head row-between">
-        <span className="muted">{formatDay(today)}</span>
-        <span className="head-links">
-          <button className="link" onClick={onDiscover}>
-            Entdecken
+      <header className="page-head row-between">
+        <div>
+          <p className="muted">{formatDay(today)}</p>
+          <h1 className="page-title">Training</h1>
+        </div>
+        <span className="head-actions">
+          <button className="pill" onClick={onDiscover}>
+            <Icon name="compass" size={18} /> Entdecken
           </button>
-          <button className="link" onClick={onEditPlan}>
-            Plan bearbeiten
+          <button className="pill" onClick={onEditPlan} aria-label="Plan bearbeiten">
+            <Icon name="edit" size={18} /> Plan
           </button>
         </span>
       </header>
-      <TodayHints today={today} settings={settings} />
       <Card tone="hero">
         <p className="eyebrow">{phase.title}</p>
-        <h1>{template ? template.name : 'Ruhetag'}</h1>
+        <h2 className="hero-title">{template ? template.name : 'Ruhetag'}</h2>
         <p className="hero-sub">{phase.description}</p>
         {template && (
           <div className="session-bar">
             {!started && (
               <button className="hero-btn" onClick={startSession}>
-                ▶ Training starten
+                <Icon name="play" size={18} /> Training starten
               </button>
             )}
             {started && !ended && (
@@ -574,47 +575,3 @@ function FeedbackCard({
   );
 }
 
-/** Kleine Hinweise für heute: wiegen und Check-in. Ohne Druck, verschwinden nach dem Erledigen. */
-function TodayHints({ today, settings }: { today: string; settings: Settings }) {
-  const body = useLiveQuery(() => db.body.get(today), [today]);
-  const last = useLiveQuery(() => db.checkins.orderBy('date').last(), []);
-  const loaded = useLiveQuery(() => db.checkins.count(), []);
-  const hasData = useLiveQuery(async () => (await db.sets.count()) > 0, []);
-  const [w, setW] = useState('');
-  const weighed = body?.weight !== undefined;
-  const due = loaded !== undefined && checkinDue(last, today, settings.checkinDay);
-  const backup = backupDue(settings.lastExport, today, Boolean(hasData));
-  if (weighed && !due && !backup) return null;
-
-  const save = async () => {
-    const v = Number.parseFloat(w.replace(',', '.'));
-    if (!Number.isFinite(v) || v < 20 || v > 400) return toast('Gewicht in kg eintragen');
-    await db.body.put({ date: today, weight: v, measures: body?.measures ?? {} });
-    toast(`${fmt(v, 1)} kg gespeichert`);
-  };
-
-  return (
-    <div className="today-hints">
-      {!weighed && (
-        <form
-          className="search-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <input inputMode="decimal" placeholder="Heute gewogen? kg eintragen" aria-label="Gewicht heute in kg" value={w} onChange={(e) => setW(e.target.value)} />
-          <button type="submit" disabled={!w}>
-            Speichern
-          </button>
-        </form>
-      )}
-      {due && (
-        <button onClick={() => (location.hash = '#woche')}>
-          Wochen-Check-in ist fällig → Verbrauch und Kalorienziel prüfen
-        </button>
-      )}
-      {backup && <button onClick={() => (location.hash = '#einstellungen')}>Zeit für eine Sicherung deiner Daten → Mehr → Daten</button>}
-    </div>
-  );
-}
