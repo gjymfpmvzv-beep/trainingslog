@@ -11,6 +11,7 @@ import {
   type MuscleFeedback,
   type ProgressPhoto,
   type Recipe,
+  type ShoppingItem,
   type Settings,
   type WorkoutSet,
   type WorkoutTemplate,
@@ -31,6 +32,7 @@ class AppDB extends Dexie {
   photos!: EntityTable<ProgressPhoto, 'id'>;
   checkins!: EntityTable<CheckIn, 'date'>;
   bodychecks!: EntityTable<BodyCheckEntry, 'id'>;
+  shopping!: EntityTable<ShoppingItem, 'id'>;
 
   constructor() {
     super('trainingslog');
@@ -53,6 +55,8 @@ class AppDB extends Dexie {
     this.version(6).stores({ checkins: 'date' });
     // Version 7: Körper-Check (nur Messwerte).
     this.version(7).stores({ bodychecks: '++id, date' });
+    // Version 8: Einkaufsliste.
+    this.version(8).stores({ shopping: '++id, name' });
     this.on('populate', (tx) => {
       return tx.table('templates').bulkAdd(DEFAULT_TEMPLATES);
     });
@@ -144,8 +148,9 @@ export async function exportAll(): Promise<string> {
 }
 
 export async function deleteAllData(): Promise<void> {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.photos, db.checkins, db.bodychecks], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.photos, db.checkins, db.bodychecks, db.shopping], async () => {
     await Promise.all([
+      db.shopping.clear(),
       db.bodychecks.clear(),
       db.photos.clear(),
       db.checkins.clear(),

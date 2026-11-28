@@ -207,6 +207,15 @@ export interface Settings {
   aiSamples: number;
 }
 
+/** Eintrag der Einkaufsliste. */
+export interface ShoppingItem {
+  id?: number;
+  name: string;
+  grams: number;
+  aisle: string;
+  done: boolean;
+}
+
 /** Ergebnis eines Körper-Checks (nur Zahlen, das Foto wird nicht gespeichert). */
 export interface BodyCheckEntry {
   id?: number;

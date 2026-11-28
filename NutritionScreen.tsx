@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { db } from './db';
 import { sumMacros } from './calc';
 import { addDays, formatDay, todayISO } from './dates';
-import { OFF_ATTRIBUTION, copyMeals, frequentMeals, macrosFor, recipeTotals, timeOf } from './food';
+import { OFF_ATTRIBUTION, copyMeals, frequentMeals, macrosFor, timeOf } from './food';
 import { EditMeal, FoodPicker, QuickAdd } from './FoodSheets';
-import { Recipes } from './RecipeSheets';
+import { RecipeBrowser } from './RecipeBrowser';
 import { FoodPhoto } from './FoodPhoto';
 import { Modal } from './Modal';
 import { toast } from './toast';
@@ -146,18 +146,11 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
       )}
       {sheet === 'recipes' && (
         <Modal title="Rezepte" onClose={() => setSheet(null)}>
-          <Recipes
-            onLog={async (r, portions) => {
-              const totals = recipeTotals(r);
-              const grams = Math.round(totals.perServing.grams * portions);
-              await add({
-                name: portions === 1 ? r.name : `${r.name} (${fmt(portions, portions % 1 ? 1 : 0)} Portionen)`,
-                ...macrosFor(totals.per100, grams),
-                grams,
-                source: 'recipe',
-                foodCode: `recipe:${r.id}`,
-                per100: totals.per100,
-              });
+          <RecipeBrowser
+            openKcal={open}
+            openProtein={Math.max(0, settings.protein - t.protein)}
+            onLog={async (meal) => {
+              await add(meal);
               setSheet(null);
             }}
           />

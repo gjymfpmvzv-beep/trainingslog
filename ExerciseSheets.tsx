@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { db } from './db';
 import { imageUrl, loadLibrary, muscleDe, searchLibrary, type LibraryExercise } from './exerciseLibrary';
 import { Modal } from './Modal';
+import { guideFor, videoSearchUrl } from './exerciseGuide';
 import { fmt } from './components';
 import type { Settings } from './types';
 import { platesPerSide } from './workout';
@@ -36,28 +37,70 @@ function Flipbook({ images, alt }: { images: string[]; alt: string }) {
   return <img className="exercise-img" src={imageUrl(src)} alt={alt} loading="lazy" />;
 }
 
-/** Technik ansehen: Bilder, Muskeln, Anleitung. */
-export function TechniqueSheet({ name, search, onClose }: { name: string; search?: string; onClose: () => void }) {
+/** Technik ansehen: feste Bilder, deutsche Anleitung, Link zu Erklärvideos, englische Bibliothek als Zusatz. */
+export function TechniqueSheet({ name, search, libId, onClose }: { name: string; search?: string; libId?: string; onClose: () => void }) {
   const lib = useLibrary();
+  const guide = guideFor(name);
+  const fixedId = libId ?? guide?.libId;
   const [query, setQuery] = useState(search ?? '');
   const results = useMemo(() => (lib.status === 'ok' ? searchLibrary(lib.items, query, 8) : []), [lib, query]);
   const [picked, setPicked] = useState<string | null>(null);
-  const ex = results.find((r) => r.id === picked) ?? results[0];
+  const fixed = lib.status === 'ok' && fixedId ? lib.items.find((e) => e.id === fixedId) : undefined;
+  const ex = (picked ? results.find((r) => r.id === picked) : undefined) ?? fixed ?? results[0];
+  const videoQuery = guide?.video ?? `${name} richtige Ausführung`;
 
   return (
     <Modal title={name} onClose={onClose}>
-      {lib.status === 'loading' && <p className="muted">Übungsbibliothek wird geladen …</p>}
-      {lib.status === 'error' && (
-        <p className="muted">Bibliothek nicht erreichbar. Beim ersten Mal braucht die App Internet, danach geht es offline.</p>
+      {lib.status === 'loading' && <p className="muted">Bilder werden geladen …</p>}
+      {lib.status === 'error' && <p className="muted">Bilder nicht erreichbar. Beim ersten Mal braucht die App Internet, danach geht es offline.</p>}
+      {ex && (
+        <>
+          <Flipbook images={ex.images} alt={ex.name} />
+          <p className="muted small">
+            {ex.primaryMuscles.map(muscleDe).join(', ')}
+            {ex.secondaryMuscles.length ? ` · auch ${ex.secondaryMuscles.map(muscleDe).join(', ')}` : ''}
+            {guide?.imageNote && !picked ? ` · ${guide.imageNote}` : ''}
+          </p>
+        </>
+      )}
+      <a className="button block video-link" href={videoSearchUrl(videoQuery)} target="_blank" rel="noreferrer">
+        ▶ Erklärvideos auf YouTube ansehen
+      </a>
+      {guide ? (
+        <div className="guide">
+          <h3>Ausgangsposition</h3>
+          <p>{guide.setup}</p>
+          <h3>Ausführung</h3>
+          <ol>
+            {guide.steps.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ol>
+          <h3>Typische Fehler</h3>
+          <ul className="mistakes">
+            {guide.mistakes.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <h3>Atmung</h3>
+          <p>{guide.breathing}</p>
+          <p className="muted small">Bei Schmerzen abbrechen und ärztlich oder physiotherapeutisch abklären lassen.</p>
+        </div>
+      ) : (
+        ex && (
+          <ol className="instructions">
+            {ex.instructions.map((t, i) => (
+              <li key={i}>{t}</li>
+            ))}
+          </ol>
+        )
       )}
       {lib.status === 'ok' && (
-        <>
-          <label>
-            Suche in der Bibliothek (englisch)
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="z. B. bench press" />
-          </label>
-          {results.length > 1 && (
-            <div className="chips">
+        <details>
+          <summary>Andere Variante in der Bibliothek suchen (englisch)</summary>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="z. B. bench press" aria-label="Bibliothek durchsuchen" />
+          {results.length > 0 && (
+            <div className="chips wrap">
               {results.map((r) => (
                 <button key={r.id} className="chip" aria-pressed={r.id === ex?.id} onClick={() => setPicked(r.id)}>
                   {r.name}
@@ -65,25 +108,16 @@ export function TechniqueSheet({ name, search, onClose }: { name: string; search
               ))}
             </div>
           )}
-          {ex ? (
-            <div className="technique">
-              <Flipbook images={ex.images} alt={ex.name} />
-              <p className="muted">
-                {ex.primaryMuscles.map(muscleDe).join(', ')}
-                {ex.secondaryMuscles.length ? ` · auch ${ex.secondaryMuscles.map(muscleDe).join(', ')}` : ''}
-              </p>
-              <ol className="instructions">
-                {ex.instructions.map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ol>
-              <p className="muted small">Bilder und Text: free-exercise-db (Public Domain).</p>
-            </div>
-          ) : (
-            <p className="muted">Nichts gefunden. Versuch einen anderen englischen Begriff.</p>
+          {guide && ex && picked && (
+            <ol className="instructions">
+              {ex.instructions.map((t, i) => (
+                <li key={i}>{t}</li>
+              ))}
+            </ol>
           )}
-        </>
+        </details>
       )}
+      <p className="muted small">Bilder: free-exercise-db (Public Domain). Videos: externe Suche auf YouTube.</p>
     </Modal>
   );
 }
@@ -114,7 +148,7 @@ export function ExercisePicker({
     <Modal title={title} onClose={onClose}>
       <label>
         Übung suchen oder neu eingeben
-        <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="z. B. Dips oder dips" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="z. B. Dips oder dips" />
       </label>
       {query.trim() && (
         <button className="primary block" onClick={() => onPick(query.trim(), query.trim())}>

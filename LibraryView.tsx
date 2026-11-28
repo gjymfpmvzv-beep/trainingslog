@@ -130,7 +130,7 @@ export function LibraryView() {
         )}
         <p className="muted small">Übungen und Bilder: free-exercise-db (Public Domain).</p>
       </Card>
-      {open && <TechniqueSheet name={open.name} search={open.name} onClose={() => setOpen(null)} />}
+      {open && <TechniqueSheet name={open.name} search={open.name} libId={open.id} onClose={() => setOpen(null)} />}
     </>
   );
 }
