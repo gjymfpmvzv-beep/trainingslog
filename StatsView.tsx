@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BodyMap } from './BodyMap';
+import { regionSets, targetsFor, type Targets } from './anatomy';
 import { addDays, fromISO } from './dates';
 import { MUSCLE_LABELS } from './feedback';
 import {
@@ -27,7 +28,13 @@ export function StatsView({ sets, templates, today }: { sets: WorkoutSet[]; temp
   const [exercise, setExercise] = useState<string | null>(null);
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const trained = trainingDates(sets);
-  const mapCounts = day ? setsPerMuscle(sets, day, day, muscleOf) : setsPerMuscle(sets, days[0]!, today, muscleOf);
+  const tcache = new Map<string, Targets>();
+  const targetsOf = (e: string) => {
+    let t = tcache.get(e);
+    if (!t) tcache.set(e, (t = targetsFor(e, undefined, muscleOf(e) ?? undefined)));
+    return t;
+  };
+  const mapCounts = day ? regionSets(sets, day, day, targetsOf) : regionSets(sets, days[0]!, today, targetsOf);
 
   const thisWeek = setsPerMuscle(sets, weekStart(today), today, muscleOf);
   const lastWeekStart = addDays(weekStart(today), -7);

@@ -239,7 +239,11 @@ function ExerciseCard({
     <section className="card exercise">
       <div className="row-between">
         <div>
-          <h2 className="exercise-name">{ex.name}</h2>
+          <h2 className="exercise-name">
+            <button className="name-link" onClick={() => setSheet('technique')} aria-label={`${ex.name}: Übungsseite öffnen`}>
+              {ex.name} <span aria-hidden="true">›</span>
+            </button>
+          </h2>
           <p className="muted">
             {targetSets} × {ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`} · Pause {formatSeconds(ex.restSec)}
             {swapped && ` · statt ${original.name}`}

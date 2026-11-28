@@ -160,3 +160,49 @@ export function monthGrid(month: string): (ISODate | null)[][] {
   }
   return weeks;
 }
+
+export type SeriesMetric = 'e1rm' | 'weight' | 'volume' | 'reps';
+
+/** Verlauf einer Übung je Trainingstag: bestes 1RM, schwerstes Gewicht, Gesamtvolumen oder beste Wiederholungen. */
+export function exerciseSeries(sets: WorkoutSet[], exercise: string, metric: SeriesMetric): { date: ISODate; v: number }[] {
+  const by = new Map<ISODate, number>();
+  for (const s of sets) {
+    if (!s.done || s.exercise !== exercise) continue;
+    const cur = by.get(s.date) ?? 0;
+    const v =
+      metric === 'e1rm' ? estimate1RM(s.weight, s.reps) : metric === 'weight' ? s.weight : metric === 'reps' ? s.reps : s.weight * s.reps;
+    by.set(s.date, metric === 'volume' ? cur + v : Math.max(cur, v));
+  }
+  return [...by.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date, v }));
+}
+
+export interface ExerciseRecords {
+  heaviest: { weight: number; reps: number; date: ISODate } | null;
+  mostReps: { weight: number; reps: number; date: ISODate } | null;
+  bestE1rm: { value: number; date: ISODate } | null;
+  bestSetVolume: { value: number; date: ISODate } | null;
+  bestSessionVolume: { value: number; date: ISODate } | null;
+  sets: number;
+  sessions: number;
+}
+
+/** Persönliche Rekorde einer Übung. Bei Gleichstand zählt der frühere Satz. */
+export function exerciseRecords(sets: WorkoutSet[], exercise: string): ExerciseRecords {
+  const done = sets.filter((s) => s.done && s.exercise === exercise).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+  const r: ExerciseRecords = { heaviest: null, mostReps: null, bestE1rm: null, bestSetVolume: null, bestSessionVolume: null, sets: done.length, sessions: 0 };
+  const session = new Map<ISODate, number>();
+  for (const s of done) {
+    if (!r.heaviest || s.weight > r.heaviest.weight || (s.weight === r.heaviest.weight && s.reps > r.heaviest.reps))
+      r.heaviest = { weight: s.weight, reps: s.reps, date: s.date };
+    if (!r.mostReps || s.reps > r.mostReps.reps || (s.reps === r.mostReps.reps && s.weight > r.mostReps.weight))
+      r.mostReps = { weight: s.weight, reps: s.reps, date: s.date };
+    const e = estimate1RM(s.weight, s.reps);
+    if (!r.bestE1rm || e > r.bestE1rm.value) r.bestE1rm = { value: e, date: s.date };
+    const v = s.weight * s.reps;
+    if (!r.bestSetVolume || v > r.bestSetVolume.value) r.bestSetVolume = { value: v, date: s.date };
+    session.set(s.date, (session.get(s.date) ?? 0) + v);
+  }
+  r.sessions = session.size;
+  for (const [date, value] of session) if (!r.bestSessionVolume || value > r.bestSessionVolume.value) r.bestSessionVolume = { value, date };
+  return r;
+}

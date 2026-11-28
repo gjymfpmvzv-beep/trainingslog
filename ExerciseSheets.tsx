@@ -2,10 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { db } from './db';
 import { imageUrl, loadLibrary, muscleDe, searchLibrary, type LibraryExercise } from './exerciseLibrary';
+import { REGION_LABELS, targetsFor } from './anatomy';
+import { TargetFigure } from './BodyMap';
+import { exerciseRecords, exerciseSeries, type SeriesMetric } from './stats';
+import { fromISO } from './dates';
 import { Modal } from './Modal';
 import { guideFor, videoSearchUrl } from './exerciseGuide';
-import { fmt } from './components';
-import type { Settings } from './types';
+import { Stat, fmt } from './components';
+import type { Settings, WorkoutSet } from './types';
 import { platesPerSide } from './workout';
 
 type LoadState = { status: 'loading' } | { status: 'ok'; items: LibraryExercise[] } | { status: 'error' };
@@ -37,88 +41,275 @@ function Flipbook({ images, alt }: { images: string[]; alt: string }) {
   return <img className="exercise-img" src={imageUrl(src)} alt={alt} loading="lazy" />;
 }
 
-/** Technik ansehen: feste Bilder, deutsche Anleitung, Link zu Erklärvideos, englische Bibliothek als Zusatz. */
+type Tab = 'overview' | 'history' | 'howto';
+
+/**
+ * Übungsseite wie in großen Trainings-Apps: Übersicht (Bewegung + Zielmuskeln), Verlauf (Rekorde + Diagramm), So geht's.
+ * Bilder: free-exercise-db (Public Domain), Figur: eigene Zeichnung, Texte: eigene deutsche Anleitungen.
+ */
 export function TechniqueSheet({ name, search, libId, onClose }: { name: string; search?: string; libId?: string; onClose: () => void }) {
   const lib = useLibrary();
   const guide = guideFor(name);
   const fixedId = libId ?? guide?.libId;
+  const [tab, setTab] = useState<Tab>('overview');
   const [query, setQuery] = useState(search ?? '');
   const results = useMemo(() => (lib.status === 'ok' ? searchLibrary(lib.items, query, 8) : []), [lib, query]);
   const [picked, setPicked] = useState<string | null>(null);
   const fixed = lib.status === 'ok' && fixedId ? lib.items.find((e) => e.id === fixedId) : undefined;
-  const ex = (picked ? results.find((r) => r.id === picked) : undefined) ?? fixed ?? results[0];
+  const ex = (picked ? results.find((r) => r.id === picked) : undefined) ?? fixed ?? (guide ? undefined : results[0]);
+  const targets = targetsFor(name, ex);
+  const sets = useLiveQuery(() => db.sets.where('exercise').equals(name).toArray(), [name], [] as WorkoutSet[]);
   const videoQuery = guide?.video ?? `${name} richtige Ausführung`;
 
   return (
     <Modal title={name} onClose={onClose}>
-      {lib.status === 'loading' && <p className="muted">Bilder werden geladen …</p>}
-      {lib.status === 'error' && <p className="muted">Bilder nicht erreichbar. Beim ersten Mal braucht die App Internet, danach geht es offline.</p>}
-      {ex && (
+      <div className="segmented" role="radiogroup" aria-label="Bereich">
+        {(
+          [
+            ['overview', 'Übersicht'],
+            ['history', 'Verlauf'],
+            ['howto', 'So geht’s'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} role="radio" aria-checked={tab === id} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
         <>
-          <Flipbook images={ex.images} alt={ex.name} />
-          <p className="muted small">
-            {ex.primaryMuscles.map(muscleDe).join(', ')}
-            {ex.secondaryMuscles.length ? ` · auch ${ex.secondaryMuscles.map(muscleDe).join(', ')}` : ''}
-            {guide?.imageNote && !picked ? ` · ${guide.imageNote}` : ''}
-          </p>
+          {lib.status === 'loading' && <p className="muted">Bilder werden geladen …</p>}
+          {lib.status === 'error' && <p className="muted">Bilder nicht erreichbar. Beim ersten Mal braucht die App Internet, danach geht es offline.</p>}
+          {ex && <Flipbook images={ex.images} alt={`${name}: Start- und Endposition`} />}
+          {guide?.imageNote && !picked && <p className="muted small">{guide.imageNote}</p>}
+          <TargetFigure targets={targets} />
+          <div className="target-list">
+            {targets.primary.length > 0 && (
+              <p>
+                <span className="dot strong" aria-hidden="true" />
+                <strong>Hauptmuskeln:</strong> {targets.primary.map((r) => REGION_LABELS[r]).join(', ')}
+              </p>
+            )}
+            {targets.secondary.length > 0 && (
+              <p>
+                <span className="dot light" aria-hidden="true" />
+                <strong>Hilfsmuskeln:</strong> {targets.secondary.map((r) => REGION_LABELS[r]).join(', ')}
+              </p>
+            )}
+          </div>
+          <QuickRecords sets={sets} name={name} />
         </>
       )}
-      <a className="button block video-link" href={videoSearchUrl(videoQuery)} target="_blank" rel="noreferrer">
-        ▶ Erklärvideos auf YouTube ansehen
-      </a>
-      {guide ? (
-        <div className="guide">
-          <h3>Ausgangsposition</h3>
-          <p>{guide.setup}</p>
-          <h3>Ausführung</h3>
-          <ol>
-            {guide.steps.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ol>
-          <h3>Typische Fehler</h3>
-          <ul className="mistakes">
-            {guide.mistakes.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-          <h3>Atmung</h3>
-          <p>{guide.breathing}</p>
-          <p className="muted small">Bei Schmerzen abbrechen und ärztlich oder physiotherapeutisch abklären lassen.</p>
-        </div>
-      ) : (
-        ex && (
-          <ol className="instructions">
-            {ex.instructions.map((t, i) => (
-              <li key={i}>{t}</li>
-            ))}
-          </ol>
-        )
-      )}
-      {lib.status === 'ok' && (
-        <details>
-          <summary>Andere Variante in der Bibliothek suchen (englisch)</summary>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="z. B. bench press" aria-label="Bibliothek durchsuchen" />
-          {results.length > 0 && (
-            <div className="chips wrap">
-              {results.map((r) => (
-                <button key={r.id} className="chip" aria-pressed={r.id === ex?.id} onClick={() => setPicked(r.id)}>
-                  {r.name}
-                </button>
-              ))}
+
+      {tab === 'history' && <ExerciseHistory sets={sets} name={name} />}
+
+      {tab === 'howto' && (
+        <>
+          {ex && <Flipbook images={ex.images} alt={`${name}: Start- und Endposition`} />}
+          {guide ? (
+            <div className="guide">
+              <ol className="howto">
+                <li>{guide.setup}</li>
+                {guide.steps.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ol>
+              <div className="top-mistake">
+                <strong>Häufigster Fehler</strong>
+                <p>{guide.mistakes[0]}</p>
+              </div>
+              <details>
+                <summary>Weitere Fehler und Atmung</summary>
+                <ul className="mistakes">
+                  {guide.mistakes.slice(1).map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+                <p>
+                  <strong>Atmung:</strong> {guide.breathing}
+                </p>
+              </details>
             </div>
+          ) : (
+            ex && (
+              <>
+                <p className="muted small">Für diese Übung gibt es noch keine deutsche Anleitung. Englische Schritte aus der Bibliothek:</p>
+                <ol className="instructions">
+                  {ex.instructions.slice(0, 5).map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ol>
+              </>
+            )
           )}
-          {guide && ex && picked && (
-            <ol className="instructions">
-              {ex.instructions.map((t, i) => (
-                <li key={i}>{t}</li>
-              ))}
-            </ol>
+          <a className="button block video-link" href={videoSearchUrl(videoQuery)} target="_blank" rel="noreferrer">
+            ▶ Erklärvideos auf YouTube ansehen
+          </a>
+          {lib.status === 'ok' && (
+            <details>
+              <summary>Andere Variante in der Bibliothek suchen (englisch)</summary>
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="z. B. bench press" aria-label="Bibliothek durchsuchen" />
+              {results.length > 0 && (
+                <div className="chips wrap">
+                  {results.map((r) => (
+                    <button key={r.id} className="chip" aria-pressed={r.id === ex?.id} onClick={() => setPicked(r.id)}>
+                      {r.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {guide && ex && picked && (
+                <ol className="instructions">
+                  {ex.instructions.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ol>
+              )}
+            </details>
           )}
-        </details>
+          <p className="muted small">Bei Schmerzen abbrechen und ärztlich oder physiotherapeutisch abklären lassen.</p>
+        </>
       )}
-      <p className="muted small">Bilder: free-exercise-db (Public Domain). Videos: externe Suche auf YouTube.</p>
+      <p className="muted small">Bilder: free-exercise-db (Public Domain). Muskelfigur: eigene Zeichnung.</p>
     </Modal>
+  );
+}
+
+const shortDate = (d: string) => fromISO(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+const kg = (n: number) => `${fmt(n, n % 1 ? 1 : 0)} kg`;
+
+function QuickRecords({ sets, name }: { sets: WorkoutSet[]; name: string }) {
+  const r = exerciseRecords(sets, name);
+  if (!r.sets) return <p className="muted small">Noch keine Sätze. Rekorde erscheinen nach dem ersten Training.</p>;
+  return (
+    <div className="stats">
+      <Stat label="Schwerstes Gewicht" value={r.heaviest ? kg(r.heaviest.weight) : '–'} />
+      <Stat label="ca. 1RM" value={r.bestE1rm ? kg(r.bestE1rm.value) : '–'} />
+      <Stat label="Trainings" value={String(r.sessions)} />
+    </div>
+  );
+}
+
+const METRICS: [SeriesMetric, string, string][] = [
+  ['e1rm', 'ca. 1RM', 'kg'],
+  ['weight', 'Gewicht', 'kg'],
+  ['reps', 'Wdh.', ''],
+  ['volume', 'Volumen', 'kg'],
+];
+
+function ExerciseHistory({ sets, name }: { sets: WorkoutSet[]; name: string }) {
+  const [metric, setMetric] = useState<SeriesMetric>('e1rm');
+  const r = exerciseRecords(sets, name);
+  if (!r.sets) return <p className="muted">Noch keine Sätze für diese Übung. Nach dem ersten Training siehst du hier Rekorde und den Verlauf.</p>;
+  const series = exerciseSeries(sets, name, metric);
+  const unit = METRICS.find((m) => m[0] === metric)![2];
+  const recent = [...new Set(sets.filter((s) => s.done).map((s) => s.date))].sort().reverse().slice(0, 5);
+  return (
+    <>
+      <div className="chips wrap" role="group" aria-label="Kennzahl">
+        {METRICS.map(([id, label]) => (
+          <button key={id} className="chip" aria-pressed={metric === id} onClick={() => setMetric(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <LineChart points={series} unit={unit} />
+      <h3>Persönliche Rekorde</h3>
+      <ul className="records">
+        {r.heaviest && (
+          <li>
+            <span>Schwerstes Gewicht</span>
+            <strong>
+              {kg(r.heaviest.weight)} × {r.heaviest.reps}
+            </strong>
+            <span className="muted small">{shortDate(r.heaviest.date)}</span>
+          </li>
+        )}
+        {r.mostReps && (
+          <li>
+            <span>Meiste Wiederholungen</span>
+            <strong>
+              {r.mostReps.reps} × {kg(r.mostReps.weight)}
+            </strong>
+            <span className="muted small">{shortDate(r.mostReps.date)}</span>
+          </li>
+        )}
+        {r.bestE1rm && (
+          <li>
+            <span>Geschätztes 1RM</span>
+            <strong>{kg(r.bestE1rm.value)}</strong>
+            <span className="muted small">{shortDate(r.bestE1rm.date)}</span>
+          </li>
+        )}
+        {r.bestSetVolume && (
+          <li>
+            <span>Bester Satz (kg × Wdh.)</span>
+            <strong>{kg(r.bestSetVolume.value)}</strong>
+            <span className="muted small">{shortDate(r.bestSetVolume.date)}</span>
+          </li>
+        )}
+        {r.bestSessionVolume && (
+          <li>
+            <span>Bestes Trainingsvolumen</span>
+            <strong>{kg(r.bestSessionVolume.value)}</strong>
+            <span className="muted small">{shortDate(r.bestSessionVolume.date)}</span>
+          </li>
+        )}
+      </ul>
+      <h3>Letzte Trainings</h3>
+      <ul className="sessions">
+        {recent.map((d) => (
+          <li key={d}>
+            <span className="muted small">{fromISO(d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <span>
+              {sets
+                .filter((s) => s.done && s.date === d)
+                .sort((a, b) => a.createdAt - b.createdAt)
+                .map((s) => `${fmt(s.weight, s.weight % 1 ? 1 : 0)}×${s.reps}`)
+                .join(' · ')}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">1RM nach Epley geschätzt, nur als Orientierung.</p>
+    </>
+  );
+}
+
+function LineChart({ points, unit }: { points: { date: string; v: number }[]; unit: string }) {
+  if (!points.length) return null;
+  const W = 320;
+  const H = 150;
+  const pad = { l: 38, r: 10, t: 12, b: 22 };
+  const vals = points.map((p) => p.v);
+  const lo = Math.min(...vals) * 0.95;
+  const hi = Math.max(...vals) * 1.05 || 1;
+  const X = (i: number) => pad.l + (points.length === 1 ? (W - pad.l - pad.r) / 2 : (i / (points.length - 1)) * (W - pad.l - pad.r));
+  const Y = (v: number) => pad.t + ((hi - v) / (hi - lo || 1)) * (H - pad.t - pad.b);
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  return (
+    <svg className="mini-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Von ${fmt(first.v, 1)} auf ${fmt(last.v, 1)} ${unit}`}>
+      {[lo, (lo + hi) / 2, hi].map((v) => (
+        <g key={v}>
+          <line x1={pad.l} x2={W - pad.r} y1={Y(v)} y2={Y(v)} className="grid" />
+          <text x={pad.l - 4} y={Y(v) + 4} textAnchor="end" className="axis">
+            {fmt(v)}
+          </text>
+        </g>
+      ))}
+      <polyline className="line" points={points.map((p, i) => `${X(i)},${Y(p.v)}`).join(' ')} />
+      {points.map((p, i) => (
+        <circle key={p.date} className="pt" cx={X(i)} cy={Y(p.v)} r={3.5} />
+      ))}
+      <text x={pad.l} y={H - 4} className="axis">
+        {shortDate(first.date)}
+      </text>
+      <text x={W - pad.r} y={H - 4} textAnchor="end" className="axis">
+        {shortDate(last.date)}
+      </text>
+    </svg>
   );
 }
 
