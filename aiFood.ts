@@ -27,6 +27,7 @@ export class AiError extends Error {}
 const PROMPT = `Du bist Ernährungsberater. Schätze die Lebensmittel auf dem Foto.
 Gib für jede Komponente einen deutschen Namen, die geschätzte Menge in Gramm (essbarer Anteil, gekocht wie abgebildet)
 und Nährwerte pro 100 g (kcal, Protein, Kohlenhydrate, Fett) an. Denk an versteckte Fette (Öl, Butter, Soßen).
+Ist eine Nährwerttabelle oder Verpackung zu sehen, übernimm die Werte pro 100 g von dort und schätze die Menge als eine Packung bzw. Portion laut Aufdruck.
 Ist kein Essen zu sehen, gib eine leere Liste zurück. Kurzer Hinweis in "note" zur Unsicherheit.`;
 
 const SCHEMA = {
@@ -96,32 +97,43 @@ export async function analyzeFoodPhoto(jpegDataUrl: string, key: string, preferr
     generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2 },
   });
   const models = preferredModel ? [preferredModel, ...AI_MODELS.filter((m) => m !== preferredModel)] : AI_MODELS;
-  let lastError = 'Unbekannter Fehler.';
+  let busy = 0;
+  let limited = 0;
   for (const model of models) {
-    let res: Response;
-    try {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key.trim() },
-        body,
-      });
-    } catch {
-      throw new AiError('Gemini ist nicht erreichbar.');
+    // Überlastung (500/503) ist meist nach wenigen Sekunden vorbei: einmal kurz warten, dann nächstes Modell.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let res: Response;
+      try {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key.trim() },
+          body,
+        });
+      } catch {
+        throw new AiError('Gemini ist nicht erreichbar. Internetverbindung prüfen.');
+      }
+      if (res.status === 404) break; // Modell gibt es nicht (mehr) → nächstes
+      if (res.status === 400 || res.status === 401 || res.status === 403) throw new AiError('Der Schlüssel wird nicht akzeptiert. Bitte unter Mehr → KI-Foto prüfen.');
+      if (res.status === 429) {
+        limited++;
+        break; // Limit gilt pro Modell → nächstes probieren
+      }
+      if (res.status >= 500) {
+        busy++;
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
+      if (!res.ok) throw new AiError(`Gemini meldet Fehler ${res.status}.`);
+      const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+      const parsed = parseAiJson(text);
+      const rawKcal = parsed.items.reduce((s, i) => s + (i.per100.kcal * i.grams) / 100, 0);
+      return { ...parsed, rawKcal, model };
     }
-    if (res.status === 404) {
-      lastError = `Modell ${model} nicht gefunden.`;
-      continue;
-    }
-    if (res.status === 400 || res.status === 401 || res.status === 403) throw new AiError('Der Schlüssel wird nicht akzeptiert. Bitte unter Mehr → KI-Foto prüfen.');
-    if (res.status === 429) throw new AiError('Tageslimit des kostenlosen Schlüssels erreicht. Morgen geht es wieder – oder manuell eintragen.');
-    if (!res.ok) throw new AiError(`Gemini meldet Fehler ${res.status}.`);
-    const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    const parsed = parseAiJson(text);
-    const rawKcal = parsed.items.reduce((s, i) => s + (i.per100.kcal * i.grams) / 100, 0);
-    return { ...parsed, rawKcal, model };
   }
-  throw new AiError(lastError);
+  if (busy) throw new AiError('Gemini ist gerade überlastet. In ein paar Minuten noch mal versuchen – oder bei Verpackungen den Barcode scannen.');
+  if (limited) throw new AiError('Tageslimit des kostenlosen Schlüssels erreicht. Morgen geht es wieder – oder manuell eintragen.');
+  throw new AiError('Kein passendes Gemini-Modell gefunden. Bitte später erneut versuchen.');
 }
 
 /* ---------- Lernen aus deinen Korrekturen ---------- */
