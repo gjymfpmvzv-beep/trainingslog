@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   fetch:
@@ -20,8 +20,10 @@ jobs:
           curl -sf "https://www.themealdb.com/api/json/v1/1/list.php?i=list" -o data/ingredients.json
           curl -sfL "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip" -o data/sr_legacy.zip || echo "USDA fehlt"
           ls -la data data/meals
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rezeptdaten
-          path: data
-          retention-days: 3
+      - name: Auf temporären Zweig legen (wird nach der Aufbereitung gelöscht)
+        run: |
+          cd data
+          git init -q -b tmp-rezeptdaten
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "tmp Rezeptdaten"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp-rezeptdaten
