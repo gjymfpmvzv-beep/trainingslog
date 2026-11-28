@@ -1,0 +1,27 @@
+name: Rezeptdaten holen (nur zur Aufbereitung)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: TheMealDB (Testschlüssel 1) und USDA FoodData Central laden
+        run: |
+          mkdir -p data/meals
+          for l in a b c d e f g h i j k l m n o p q r s t u v w x y z; do
+            curl -sf "https://www.themealdb.com/api/json/v1/1/search.php?f=$l" -o "data/meals/$l.json" || echo "fehlt $l"
+            sleep 1
+          done
+          curl -sf "https://www.themealdb.com/api/json/v1/1/list.php?i=list" -o data/ingredients.json
+          curl -sfL "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip" -o data/sr_legacy.zip || echo "USDA fehlt"
+          ls -la data data/meals
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rezeptdaten
+          path: data
+          retention-days: 3
