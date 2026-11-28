@@ -126,8 +126,8 @@ export function StepsCard({ settings }: { settings: Settings }) {
 }
 
 /** Knopf nach dem Training: Workout über Kurzbefehl in Health eintragen. */
-export function HealthWorkoutButton({ sets, date }: { sets: WorkoutSet[]; date: string }) {
-  const minutes = workoutMinutes(sets, date);
+export function HealthWorkoutButton({ sets, date, minutes: fixed }: { sets: WorkoutSet[]; date: string; minutes?: number }) {
+  const minutes = fixed && fixed > 0 ? Math.min(240, fixed) : workoutMinutes(sets, date);
   const [guide, setGuide] = useState(false);
   if (!minutes) return null;
   return (

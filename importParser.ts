@@ -227,6 +227,8 @@ function parseV2(raw: Obj, now: number): ImportBundle {
       ...(swaps ? { swaps } : {}),
       ...(exerciseNotes ? { exerciseNotes } : {}),
       ...(extra.length ? { extra } : {}),
+      ...(typeof d.startedAt === 'number' && d.startedAt > 0 ? { startedAt: d.startedAt } : {}),
+      ...(typeof d.endedAt === 'number' && d.endedAt > 0 ? { endedAt: d.endedAt } : {}),
     });
   }
 

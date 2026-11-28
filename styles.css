@@ -551,3 +551,31 @@ ul.share-list li { display: grid; grid-template-columns: 90px 1fr 48px; gap: 8px
 .inline-label select { width: auto; }
 .health-workout { margin-top: 12px; }
 a.button { display: flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
+
+.flip { margin-bottom: 10px; }
+.flip-stage { position: relative; aspect-ratio: 4 / 3; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.flip-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s ease; }
+.flip-stage img.on { opacity: 1; }
+.flip-label { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,0.6); color: #fff; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.flip-controls { display: grid; grid-template-columns: 48px 1fr 1fr; gap: 6px; margin-top: 6px; }
+.flip-controls button { min-height: 40px; }
+@media (prefers-reduced-motion: reduce) { .flip-stage img { transition: none; } }
+
+/* Trainingsablauf */
+.session-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.hero-btn { background: #fff; color: #111; border: 0; font-weight: 700; min-height: 44px; padding: 0 18px; border-radius: 999px; }
+.session-time { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 8px; }
+.dot-live { width: 9px; height: 9px; border-radius: 50%; background: #3ddc84; display: inline-block; animation: live 1.6s ease-in-out infinite; }
+@keyframes live { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .dot-live { animation: none; } }
+.summary-hero { display: flex; align-items: center; gap: 12px; background: var(--soft); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+.summary-hero span { font-size: 30px; }
+.summary-hero p { margin: 0; font-weight: 600; }
+
+/* Heute versuchen */
+.target { display: grid; gap: 2px; background: var(--soft); border-radius: 12px; padding: 10px 12px; margin: 8px 0 10px; }
+.target.up { background: color-mix(in srgb, var(--ok) 14%, var(--card)); }
+.target-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.target-value { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.target-last { font-size: 13px; color: var(--muted); }
+.tool-row.more { margin-top: -4px; }

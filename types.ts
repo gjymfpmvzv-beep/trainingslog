@@ -169,6 +169,9 @@ export interface DayInfo {
   exerciseNotes?: Record<string, string>;
   /** Nur an diesem Tag hinzugefügte Übungen (z. B. freies Training). */
   extra?: TemplateExercise[];
+  /** Trainingsbeginn und -ende (Zeitstempel ms). */
+  startedAt?: number;
+  endedAt?: number;
 }
 
 /** Schritte eines Tages (aus Health über Kurzbefehl oder von Hand). */

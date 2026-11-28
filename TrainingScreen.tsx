@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db, patchDay } from './db';
-import { estimate1RM, lastSession, phaseFor, progressionHint, weekNumber } from './calc';
+import { estimate1RM, lastSession, phaseFor, progressionHint, todayTarget, weekNumber, weightStep } from './calc';
 import { FEEDBACK_QUESTIONS, MUSCLE_LABELS, distributeSets, isLastOfMuscle, mesoOf, muscleFor, setAdjustments, setDelta } from './feedback';
-import { formatDay, todayISO } from './dates';
+import { formatDay, fromISO, todayISO } from './dates';
 import { checkinDue } from './energy';
 import { backupDue } from './setup';
 import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
@@ -16,6 +16,9 @@ import type { DayInfo, Gear, Level, Muscle, MuscleFeedback, Settings, TemplateEx
 import { FREE_ID, exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
 import { newExercise } from './plan';
 import { HealthWorkoutButton } from './Steps';
+import { SessionSummary, useNow, formatDuration } from './SessionSummary';
+
+const formatShort = (d: string) => fromISO(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
 
 const RIR_OPTIONS = ['', '0', '1', '2', '3', '4'];
 
@@ -43,6 +46,15 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
 
   const choose = (id: string | null) => patchDay(today, { templateId: id }, template?.id ?? null);
   const [adding, setAdding] = useState(false);
+  const [summary, setSummary] = useState(false);
+  const started = day?.startedAt;
+  const ended = day?.endedAt;
+  const now = useNow(Boolean(started && !ended));
+  const startSession = () => patchDay(today, { startedAt: Date.now(), endedAt: undefined }, template?.id ?? null);
+  const endSession = async () => {
+    await patchDay(today, { endedAt: Date.now() }, template?.id ?? null);
+    setSummary(true);
+  };
   const gear = useLiveQuery(() => db.gear.toArray(), [], [] as Gear[]);
   const addExercise = async (name: string, search?: string) => {
     const ex = newExercise(name, search);
@@ -69,7 +81,44 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
         <p className="eyebrow">{phase.title}</p>
         <h1>{template ? template.name : 'Ruhetag'}</h1>
         <p className="hero-sub">{phase.description}</p>
+        {template && (
+          <div className="session-bar">
+            {!started && (
+              <button className="hero-btn" onClick={startSession}>
+                ▶ Training starten
+              </button>
+            )}
+            {started && !ended && (
+              <>
+                <span className="session-time" aria-live="off">
+                  <i className="dot-live" aria-hidden="true" /> Läuft · {formatDuration(now - started)}
+                </span>
+                <button className="hero-btn" onClick={endSession}>
+                  Beenden
+                </button>
+              </>
+            )}
+            {started && ended && (
+              <>
+                <span className="session-time">✓ Erledigt · {formatDuration(ended - started)}</span>
+                <button className="hero-btn" onClick={() => setSummary(true)}>
+                  Zusammenfassung
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </Card>
+      {summary && started && (
+        <SessionSummary
+          date={today}
+          start={started}
+          end={ended ?? Date.now()}
+          sets={sets}
+          templates={templates}
+          onClose={() => setSummary(false)}
+        />
+      )}
 
       <div className="chips" role="group" aria-label="Einheit für heute">
         {templates.map((t) => (
@@ -126,6 +175,11 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
           <button className="block add-exercise" onClick={() => setAdding(true)}>
             + Übung hinzufügen
           </button>
+          {started && !ended && (
+            <button className="primary block" onClick={endSession}>
+              Training beenden
+            </button>
+          )}
           {adding && <ExercisePicker title="Übung hinzufügen" onClose={() => setAdding(false)} onPick={addExercise} />}
           <Card title="Heute">
             <div className="stats">
@@ -142,7 +196,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
                 <strong>{prsToday}</strong>
               </div>
             </div>
-            <HealthWorkoutButton sets={sets} date={today} />
+            <HealthWorkoutButton sets={sets} date={today} {...(started && ended ? { minutes: Math.round((ended - started) / 60000) } : {})} />
           </Card>
         </>
       ) : (
@@ -193,10 +247,15 @@ function ExerciseCard({
   const isExtra = !template.exercises.some((e) => e.id === ex.id);
   const note = day?.exerciseNotes?.[ex.name] ?? '';
 
+  const target = todayTarget(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets, settings.progression, ex.bodyweight ? 0 : weightStep(ex.name));
   const placeholder = (i: number) => {
-    const ref = last?.sets[i] ?? last?.sets[last.sets.length - 1] ?? logged[logged.length - 1];
+    const prev = logged[logged.length - 1];
+    if (prev && i >= logged.length) return { w: String(prev.weight), r: String(prev.reps) };
+    if (target) return { w: String(target.weight), r: String(target.reps) };
+    const ref = last?.sets[i] ?? last?.sets[last.sets.length - 1];
     return { w: ref ? String(ref.weight) : '', r: ref ? String(ref.reps) : '' };
   };
+  const [more, setMore] = useState(false);
 
   const setDraft = (i: number, patch: Partial<Draft>) =>
     setDrafts((d) => ({ ...d, [i]: { w: '', r: '', rir: '', ...d[i], ...patch } }));
@@ -222,7 +281,7 @@ function ExerciseCard({
     const record = isNewRecord(set, allSets);
     await db.sets.add(set);
     // Einheit des Tages festhalten, damit der Verlauf weiß, was trainiert wurde.
-    if (!day) await patchDay(today, {}, template.id);
+    if (!day?.startedAt || day.endedAt) await patchDay(today, { startedAt: day?.startedAt ?? set.createdAt, endedAt: undefined }, template.id);
     setDrafts((all) => {
       const next = { ...all };
       delete next[i];
@@ -304,11 +363,23 @@ function ExerciseCard({
         </div>
       </div>
       {ex.note && <p className="muted">{ex.note}</p>}
-      <p className="hint">
-        {ex.bodyweight && !last
-          ? 'Eigenes Körpergewicht: kg leer lassen. Mit Zusatzgewicht (Weste, Hantel) trägst du nur das Zusatzgewicht ein.'
-          : progressionHint(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets, settings.progression)}
-      </p>
+      {target && last ? (
+        <div className={target.up ? 'target up' : 'target'}>
+          <span className="target-label">Heute versuchen{target.up ? ' · Gewicht hoch ↑' : ''}</span>
+          <strong className="target-value">
+            {target.weight > 0 ? `${fmt(target.weight, target.weight % 1 ? 1 : 0)} kg × ${target.reps}` : `${target.reps} Wdh.`}
+          </strong>
+          <span className="target-last">
+            Letztes Mal ({formatShort(last.date)}): {last.sets.map((s) => (s.weight > 0 ? `${fmt(s.weight, s.weight % 1 ? 1 : 0)}×${s.reps}` : `${s.reps}`)).join(' · ')}
+          </span>
+        </div>
+      ) : (
+        <p className="hint">
+          {ex.bodyweight
+            ? 'Eigenes Körpergewicht: kg leer lassen. Mit Zusatzgewicht (Weste, Hantel) trägst du nur das Zusatzgewicht ein.'
+            : progressionHint([], [ex.repMin, ex.repMax], targetSets, settings.progression)}
+        </p>
+      )}
 
       <div className="set-table" role="table" aria-label={`Sätze ${ex.name}`}>
         <div className="set-row set-head" role="row">
@@ -324,7 +395,7 @@ function ExerciseCard({
             return (
               <div className="set-row done" role="row" key={`l${s.id}`}>
                 <span>{i + 1}</span>
-                <span>{fmt(s.weight, s.weight % 1 ? 2 : 0)}</span>
+                <span>{fmt(s.weight, Number.isInteger(s.weight) ? 0 : Number.isInteger(s.weight * 10) ? 1 : 2)}</span>
                 <span>{s.reps}</span>
                 <span>{s.rir ?? '–'}</span>
                 <button className="check on" aria-label={`Satz ${i + 1} rückgängig`} onClick={() => undo(s, i)}>
@@ -369,14 +440,21 @@ function ExerciseCard({
 
       <div className="tool-row">
         <button onClick={() => setExtra((x) => x + 1)}>+ Satz</button>
-        <button onClick={() => setSheet('technique')}>Technik</button>
         <button onClick={() => setSheet('swap')}>Tauschen</button>
-        <button onClick={() => setSheet('plates')}>Scheiben</button>
-        <button onClick={() => setSheet('form')}>Form</button>
-        <button onClick={() => setShowNote((v) => !v)}>Notiz</button>
         {swapped && <button onClick={undoSwap}>Original</button>}
-        {isExtra && logged.length === 0 && <button onClick={removeExtra}>Entfernen</button>}
+        <button aria-expanded={more} aria-label="Weitere Aktionen" onClick={() => setMore((m) => !m)}>
+          ⋯
+        </button>
       </div>
+      {more && (
+        <div className="tool-row more">
+          <button onClick={() => setSheet('technique')}>Anleitung</button>
+          <button onClick={() => setSheet('plates')}>Scheiben</button>
+          <button onClick={() => setSheet('form')}>Form-Check</button>
+          <button onClick={() => setShowNote((v) => !v)}>Notiz</button>
+          {isExtra && logged.length === 0 && <button onClick={removeExtra}>Entfernen</button>}
+        </div>
+      )}
 
       {(showNote || note) && (
         <label>

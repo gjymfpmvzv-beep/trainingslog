@@ -153,3 +153,25 @@ describe('progressionHint Modus', () => {
     expect(progressionHint([s(8), s(8), s(8)], [8, 12], 3)).toMatch(/Wiederholung mehr/);
   });
 });
+
+import { todayTarget, weightStep } from './calc';
+
+describe('Heute versuchen', () => {
+  const S = (weight: number, reps: number) => ({ date: '2026-11-21', exercise: 'Bankdrücken', weight, reps, done: true, createdAt: 0 });
+  it('eine Wiederholung mehr, bis das obere Ende erreicht ist', () => {
+    expect(todayTarget([S(60, 8), S(60, 7), S(60, 6)], [6, 8], 3, 'reps', 2.5)).toEqual({ weight: 60, reps: 7, up: false });
+  });
+  it('dann mehr Gewicht und unteres Ende', () => {
+    expect(todayTarget([S(60, 8), S(60, 8), S(60, 8)], [6, 8], 3, 'reps', 2.5)).toEqual({ weight: 62.5, reps: 6, up: true });
+  });
+  it('Modus Gewicht', () => {
+    expect(todayTarget([S(60, 6), S(60, 6), S(60, 6)], [6, 8], 3, 'weight', 2.5)?.weight).toBe(62.5);
+  });
+  it('Körpergewicht: nur Wiederholungen', () => {
+    expect(todayTarget([S(0, 10), S(0, 9)], [8, 15], 2, 'reps', 2.5)).toEqual({ weight: 0, reps: 10, up: false });
+  });
+  it('Schritt je Übung', () => {
+    expect(weightStep('Seitheben Kurzhantel')).toBe(1);
+    expect(weightStep('Kniebeuge')).toBe(2.5);
+  });
+});

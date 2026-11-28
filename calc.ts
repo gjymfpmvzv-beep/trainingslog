@@ -247,3 +247,42 @@ export function weekReview(input: {
 
   return { trainings, loggedFoodDays, avgKcal, avgProtein, trendChange, recommendations: rec, kcalAdjustment: adj };
 }
+
+export interface Target {
+  weight: number;
+  reps: number;
+  /** true = Gewicht wurde erhöht */
+  up: boolean;
+}
+
+/** Steigerungsschritt: Kurzhanteln und kleine Übungen 1 kg, sonst 2,5 kg. */
+export const weightStep = (exercise: string): number =>
+  /kurzhantel|seitheben|curl|kh\b|face pull|fliegende|butterfly|trizeps|bizeps|wade/i.test(exercise) ? 1 : 2.5;
+
+/**
+ * Konkretes Ziel für heute aus der letzten Einheit (schwerstes Arbeitsgewicht).
+ * 'reps': erst Wiederholungen bis zum oberen Ende, dann Gewicht + Schritt und unteres Ende.
+ * 'weight': sobald alle Sätze das untere Ende schaffen, Gewicht + Schritt.
+ * Körpergewicht (0 kg): nur Wiederholungen.
+ */
+export function todayTarget(
+  last: WorkoutSet[],
+  repRange: [number, number],
+  targetSets: number,
+  mode: ProgressionMode,
+  step: number,
+): Target | null {
+  const done = last.filter((s) => s.done !== false);
+  if (!done.length) return null;
+  const [min, max] = repRange;
+  const w = Math.max(...done.map((s) => s.weight));
+  const atW = done.filter((s) => s.weight === w);
+  const lowest = Math.min(...atW.map((s) => s.reps));
+  const enough = done.length >= targetSets;
+  if (w === 0) return { weight: 0, reps: Math.min(max, lowest + 1), up: false };
+  if (mode === 'weight') {
+    return enough && atW.every((s) => s.reps >= min) ? { weight: w + step, reps: min, up: true } : { weight: w, reps: min, up: false };
+  }
+  if (enough && atW.every((s) => s.reps >= max)) return { weight: w + step, reps: min, up: true };
+  return { weight: w, reps: Math.min(max, Math.max(min, lowest + 1)), up: false };
+}

@@ -29,17 +29,44 @@ function useLibrary(): LoadState {
   return state;
 }
 
-/** Bilder der Übung im Wechsel, wie eine kleine Animation. */
+/**
+ * Start- und Endposition ruhig im Wechsel (je 2,5 s, sanft überblendet).
+ * Pause, Start und Ende einzeln antippbar; bei „Bewegung reduzieren“ kein automatischer Wechsel.
+ */
 function Flipbook({ images, alt }: { images: string[]; alt: string }) {
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [i, setI] = useState(0);
+  const [playing, setPlaying] = useState(!reduced);
+  const two = images.slice(0, 2);
   useEffect(() => {
-    if (images.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = window.setInterval(() => setI((x) => (x + 1) % images.length), 1100);
+    if (two.length < 2 || !playing) return;
+    const t = window.setInterval(() => setI((x) => (x + 1) % two.length), 2500);
     return () => window.clearInterval(t);
-  }, [images.length]);
-  const src = images[i];
-  if (!src) return null;
-  return <img className="exercise-img" src={imageUrl(src)} alt={alt} loading="lazy" />;
+  }, [two.length, playing]);
+  if (!two.length) return null;
+  return (
+    <div className="flip">
+      <div className="flip-stage">
+        {two.map((src, k) => (
+          <img key={src} className={k === i ? 'on' : ''} src={imageUrl(src)} alt={k === 0 ? `${alt}: Startposition` : `${alt}: Endposition`} loading="lazy" />
+        ))}
+        <span className="flip-label">{i === 0 ? 'Start' : 'Ende'}</span>
+      </div>
+      {two.length > 1 && (
+        <div className="flip-controls">
+          <button aria-label={playing ? 'Pause' : 'Abspielen'} onClick={() => setPlaying((p) => !p)}>
+            {playing ? '❚❚' : '▶'}
+          </button>
+          <button aria-pressed={!playing && i === 0} onClick={() => { setPlaying(false); setI(0); }}>
+            Start
+          </button>
+          <button aria-pressed={!playing && i === 1} onClick={() => { setPlaying(false); setI(1); }}>
+            Ende
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 type Tab = 'overview' | 'history' | 'howto';
@@ -82,7 +109,7 @@ export function TechniqueSheet({ name, search, libId, onClose }: { name: string;
         <>
           {lib.status === 'loading' && <p className="muted">Bilder werden geladen …</p>}
           {lib.status === 'error' && <p className="muted">Bilder nicht erreichbar. Beim ersten Mal braucht die App Internet, danach geht es offline.</p>}
-          {ex && <Flipbook images={ex.images} alt={`${name}: Start- und Endposition`} />}
+          {ex && <Flipbook key={ex.id} images={ex.images} alt={name} />}
           {guide?.imageNote && !picked && <p className="muted small">{guide.imageNote}</p>}
           <TargetFigure targets={targets} />
           <div className="target-list">
@@ -108,7 +135,7 @@ export function TechniqueSheet({ name, search, libId, onClose }: { name: string;
 
       {tab === 'howto' && (
         <>
-          {ex && <Flipbook images={ex.images} alt={`${name}: Start- und Endposition`} />}
+          {ex && <Flipbook key={ex.id} images={ex.images} alt={name} />}
           {guide ? (
             <div className="guide">
               <ol className="howto">
