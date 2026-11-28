@@ -96,7 +96,7 @@ export function BodyCheck() {
   const change = m && first ? ((m.shoulderHip - first.shoulderHip) / first.shoulderHip) * 100 : null;
 
   return (
-    <Card title="Körper-Check">
+    <Card title="Körper-Check" icon="user">
       <p className="muted small">
         Foto von vorne, ganzer Körper, Arme leicht vom Körper weg, eng anliegende Kleidung, immer gleicher Abstand. Die Auswertung läuft auf deinem iPhone –
         das Foto wird weder hochgeladen noch gespeichert.
@@ -188,7 +188,7 @@ export function Deficits({ sets, templates }: { sets: WorkoutSet[]; templates: W
   };
 
   return (
-    <Card title="Defizite aus deinem Training">
+    <Card title="Defizite aus deinem Training" icon="chart">
       {days < 4 ? (
         <Empty>Nach etwa zwei Wochen Training zeigt die App hier, welche Muskelgruppen zu kurz kommen.</Empty>
       ) : low.length ? (
@@ -364,7 +364,7 @@ export function FormCheck({ initial = 'squat' }: { initial?: Movement }) {
   const info = MOVEMENTS[movement];
 
   return (
-    <Card title="Formanalyse">
+    <Card title="Formanalyse" icon="play">
       <div className="segmented" role="radiogroup" aria-label="Bewegung">
         {(Object.keys(MOVEMENTS) as Movement[]).map((m) => (
           <button key={m} role="radio" aria-checked={movement === m} onClick={() => setMovement(m)}>

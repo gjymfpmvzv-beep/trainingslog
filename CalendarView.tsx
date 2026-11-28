@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fromISO } from './dates';
 import { monthGrid, monthOf, shiftMonth, trainingDates, weekStreak } from './stats';
 import type { DayInfo, Settings, WorkoutSet, WorkoutTemplate } from './types';
-import { Card, Stat, fmt } from './components';
+import { Card, fmt } from './components';
 import { volume } from './workout';
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -41,15 +41,7 @@ export function CalendarView({
 
   return (
     <>
-      <Card>
-        <div className="stats">
-          <Stat label="Wochen-Serie" value={`${streak} ${streak === 1 ? 'Woche' : 'Wochen'}`} />
-          <Stat label="Trainings im Monat" value={String(inMonth)} />
-          <Stat label="Ruhetage" value={String(restDays)} />
-        </div>
-        <p className="muted small">Die Serie zählt Wochen mit {planned} Trainings. Eine verpasste Woche ist kein Drama – einfach weitermachen.</p>
-      </Card>
-      <Card>
+      <Card title="Kalender" icon="calendar">
         <div className="row-between cal-head">
           <button className="icon" aria-label="Vorheriger Monat" onClick={() => setMonth(shiftMonth(month, -1))}>
             ‹
@@ -90,9 +82,12 @@ export function CalendarView({
             ))}
           </tbody>
         </table>
+        <p className="muted small cal-foot">
+          {inMonth} {inMonth === 1 ? 'Training' : 'Trainings'} · {restDays} Ruhetage · Serie {streak} {streak === 1 ? 'Woche' : 'Wochen'} (Ziel {planned}/Woche). Eine verpasste Woche ist kein Drama.
+        </p>
       </Card>
       {picked && (
-        <Card title={fromISO(picked).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}>
+        <Card title={fromISO(picked).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} icon="calendar">
           {pickedSets.length ? (
             <>
               <p>

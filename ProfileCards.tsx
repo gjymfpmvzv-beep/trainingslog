@@ -31,7 +31,7 @@ export function ProfileCard({ settings }: { settings: Settings }) {
     if (Number.isFinite(v) && v >= min && v <= max && v !== settings[key]) void saveSettings({ [key]: v });
   };
   return (
-    <Card title="Profil und Ziel">
+    <Card title="Profil und Ziel" icon="user">
       <div className="segmented" role="radiogroup" aria-label="Ziel">
         {GOALS.map(([g, label]) => (
           <button
@@ -116,7 +116,7 @@ export function ReminderCard({ settings }: { settings: Settings }) {
   const toggle = (k: keyof ReminderOptions) => setOpts((o) => ({ ...o, [k]: !o[k] }));
 
   return (
-    <Card title="Erinnerungen">
+    <Card title="Erinnerungen" icon="bell">
       <p className="muted small">
         Eine Web-App kann auf dem iPhone ohne Server keine verlässlichen Benachrichtigungen planen. Darum kommen die Erinnerungen in deinen Kalender – mit
         Hinweiston, ganz ohne Konto.

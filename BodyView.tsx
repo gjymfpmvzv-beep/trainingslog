@@ -21,7 +21,7 @@ export function BodyView() {
     <>
       <MeasureForm key={todayEntry ? 'has' : 'new'} today={today} entry={todayEntry} />
       <PhotoCard photos={photos} today={today} />
-      <Card title="Verlauf">
+      <Card title="Messverlauf" icon="list">
         {body.length ? (
           <div className="scroll">
             <table>
@@ -97,7 +97,7 @@ function MeasureForm({ today, entry }: { today: string; entry: BodyEntry | undef
   };
 
   return (
-    <Card title="Messen">
+    <Card title="Messen" icon="scale">
       <label>
         Datum
         <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value || today)} />
@@ -151,7 +151,7 @@ function PhotoCard({ photos, today }: { photos: ProgressPhoto[]; today: string }
   const select = (value: string, set: (id: number) => void) => set(Number(value));
 
   return (
-    <Card title="Fortschrittsfotos">
+    <Card title="Fortschrittsfotos" icon="user">
       <div className="segmented" role="radiogroup" aria-label="Ansicht">
         {(Object.keys(POSES) as PhotoPose[]).map((p) => (
           <button key={p} role="radio" aria-checked={pose === p} onClick={() => setPose(p)}>

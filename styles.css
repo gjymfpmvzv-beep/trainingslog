@@ -634,3 +634,7 @@ button.pill { min-height: 38px; padding: 0 12px; border-radius: 999px; backgroun
 /* Labor (versteckt) */
 details.lab { margin: var(--s4) 0; }
 details.lab > summary { font-weight: 600; color: var(--muted); padding: var(--s2) 0; cursor: pointer; }
+.pill.back { margin-bottom: var(--s2); }
+.cal-foot { margin-top: var(--s2); }
+.section-title { font-size: var(--fs-l); font-weight: 800; }
+.program-tile .icon, .equip-tile .icon, .program-hero .icon { color: var(--ink); stroke-width: 1.6; }

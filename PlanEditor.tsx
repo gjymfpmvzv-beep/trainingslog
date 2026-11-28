@@ -51,14 +51,14 @@ export function PlanEditor({ settings, onBack }: { settings: Settings; onBack: (
 
   return (
     <>
-      <header className="screen-head row-between">
-        <button className="link" onClick={onBack}>
-          ‹ Zurück
+      <header className="page-head">
+        <button className="pill back" onClick={onBack}>
+          ‹ Training
         </button>
-        <span className="muted">Trainingsplan</span>
+        <h1 className="page-title">Trainingsplan</h1>
       </header>
 
-      <Card title="Wochenplan">
+      <Card title="Wochenplan" icon="calendar">
         <div className="form-grid">
           {WEEKDAYS.map(([key, label]) => (
             <label key={key}>
@@ -79,7 +79,7 @@ export function PlanEditor({ settings, onBack }: { settings: Settings; onBack: (
         </div>
       </Card>
 
-      <Card title="Einheiten">
+      <Card title="Einheiten" icon="list">
         <ul className="template-list">
           {templates.map((t, i) => (
             <li key={t.id}>
@@ -115,7 +115,7 @@ export function PlanEditor({ settings, onBack }: { settings: Settings; onBack: (
         </button>
       </Card>
 
-      <Card title="Langhantel">
+      <Card title="Langhantel" icon="dumbbell">
         <div className="form-grid">
           <NumField label="Stange (kg)" value={settings.barWeight} min={0} max={50} step={0.5} onCommit={(v) => saveSettings({ barWeight: v })} />
           <label className="full">
@@ -135,7 +135,7 @@ export function PlanEditor({ settings, onBack }: { settings: Settings; onBack: (
         <p className="muted small">Trenne die Werte mit Semikolon oder Leerzeichen, z. B. 25; 20; 10; 5; 2,5; 1,25.</p>
       </Card>
 
-      <Card title="Standardplan">
+      <Card title="Standardplan" icon="flag">
         <p className="muted">Setzt alle Einheiten auf den Upper/Lower-Plan zurück. Deine geloggten Sätze bleiben erhalten.</p>
         {confirmReset ? (
           <div className="button-row">

@@ -10,7 +10,7 @@ import { BodyCheck, Deficits } from './CameraTools';
 import { RecordsList, StatsView } from './StatsView';
 import { TechniqueSheet } from './ExerciseSheets';
 import { MEASURE_KEYS, MEASURE_LABELS, type BodyEntry, type DayInfo, type Settings, type WorkoutSet, type WorkoutTemplate } from './types';
-import { Card, Empty, Stat, fmt } from './components';
+import { Card, EmptyState, Stat, fmt } from './components';
 import { WeightChart } from './WeightChart';
 
 const VIEWS = [
@@ -83,19 +83,34 @@ function Overview({ onMeasure }: { onMeasure: () => void }) {
 
   return (
     <>
-      <Card tone="hero">
-        <p className="eyebrow">Gewichtstrend</p>
-        <h2 className="hero-title">{latest ? `${fmt(latest.trend, 1)} kg` : '–'}</h2>
-        <p className="hero-sub">
-          {latest ? `Letzte Messung ${fmt(latest.weight, 1)} kg am ${formatDay(latest.date)}` : 'Noch keine Messung'}
-        </p>
-      </Card>
-      <Card title="Gewichtsverlauf" icon="scale">
-        <WeightChart points={trend} />
-        <button className="block" onClick={onMeasure}>
-          Gewicht, Maße oder Foto eintragen
-        </button>
-      </Card>
+      {latest ? (
+        <Card tone="hero">
+          <p className="eyebrow">Gewichtstrend</p>
+          <h2 className="hero-title">{fmt(latest.trend, 1)} kg</h2>
+          <p className="hero-sub">Letzte Messung {fmt(latest.weight, 1)} kg am {formatDay(latest.date)}</p>
+        </Card>
+      ) : (
+        <Card>
+          <EmptyState
+            icon="scale"
+            title="Noch kein Gewicht"
+            text="Wiege dich morgens nach der Toilette. Ab zwei Messungen siehst du deinen Trend."
+            action={
+              <button className="primary" onClick={onMeasure}>
+                Gewicht eintragen
+              </button>
+            }
+          />
+        </Card>
+      )}
+      {latest && (
+        <Card title="Gewichtsverlauf" icon="scale">
+          <WeightChart points={trend} />
+          <button className="secondary block" onClick={onMeasure}>
+            Gewicht, Maße oder Foto eintragen
+          </button>
+        </Card>
+      )}
       <Card title="Körpermaße" icon="user">
         {latestMeasures ? (
           <div className="stats">
@@ -104,7 +119,7 @@ function Overview({ onMeasure }: { onMeasure: () => void }) {
             ))}
           </div>
         ) : (
-          <Empty>Noch keine Maße eingetragen.</Empty>
+          <p className="muted">Noch keine Maße. Taille und Oberarm alle 2–4 Wochen messen reicht.</p>
         )}
       </Card>
     </>

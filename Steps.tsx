@@ -56,7 +56,7 @@ export function StepsCard({ settings }: { settings: Settings }) {
   };
 
   return (
-    <Card title="Schritte">
+    <Card title="Schritte" icon="steps">
       <div className="steps-head">
         <div>
           <strong className="big-number">{todaySteps !== undefined ? fmt(todaySteps) : '–'}</strong>
@@ -67,6 +67,7 @@ export function StepsCard({ settings }: { settings: Settings }) {
       <div className="meter-track" aria-hidden="true">
         <i className={(todaySteps ?? 0) >= goal ? 'done' : ''} style={{ width: `${Math.min(100, ((todaySteps ?? 0) / goal) * 100)}%` }} />
       </div>
+      {known.length === 0 && <p className="muted small">Noch keine Schritte. Hol sie aus Health oder trag sie von Hand ein.</p>}
       <svg className="steps-chart" viewBox="0 0 320 120" role="img" aria-label={`Schritte der letzten 7 Tage, Ziel ${fmt(goal)}`}>
         <line className="goal" x1={0} x2={320} y1={100 - (goal / max) * 90} y2={100 - (goal / max) * 90} />
         {days.map((d, i) => {

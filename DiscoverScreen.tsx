@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { db, patchDay, saveSettings } from './db';
 import { Modal } from './Modal';
 import { Card } from './components';
+import { Icon } from './icons';
 import { toast } from './toast';
 import { todayISO } from './dates';
 import { DEFAULT_DAYS, nextMonday, scheduleFor } from './setup';
@@ -54,11 +55,11 @@ export function DiscoverScreen({ onBack }: { settings: Settings; onBack: () => v
 
   return (
     <>
-      <header className="screen-head row-between">
-        <button className="link" onClick={onBack}>
-          ‹ Zurück
+      <header className="page-head">
+        <button className="pill back" onClick={onBack}>
+          ‹ Training
         </button>
-        <span className="muted">Entdecken</span>
+        <h1 className="page-title">Entdecken</h1>
       </header>
 
       <button className="primary block" onClick={startFree}>
@@ -76,7 +77,7 @@ export function DiscoverScreen({ onBack }: { settings: Settings; onBack: () => v
           <li key={p.id}>
             <button className={`program-card eq-${p.equipment}`} onClick={() => setProgram(p)}>
               <span className="program-tile" aria-hidden="true">
-                <span>{EQUIPMENT_ICONS[p.equipment]}</span>
+                <Icon name={EQUIPMENT_ICONS[p.equipment]} size={30} />
                 <small>{p.perWeek}×</small>
               </span>
               <span className="program-text">
@@ -97,7 +98,7 @@ export function DiscoverScreen({ onBack }: { settings: Settings; onBack: () => v
         {(Object.keys(EQUIPMENT_LABELS) as Equipment[]).map((e) => (
           <button key={e} className={`equip-tile eq-${e}`} onClick={() => setEquipment(e)}>
             <strong>{EQUIPMENT_LABELS[e]}</strong>
-            <span aria-hidden="true">{EQUIPMENT_ICONS[e]}</span>
+            <span aria-hidden="true"><Icon name={EQUIPMENT_ICONS[e]} size={30} /></span>
             <small className="muted">{ROUTINES.filter((r) => r.equipment === e).length} Routinen</small>
           </button>
         ))}
@@ -204,7 +205,7 @@ function ProgramSheet({ program, onClose, onDone }: { program: Program; onClose:
   return (
     <Modal title={program.name} onClose={onClose}>
       <div className={`program-hero eq-${program.equipment}`}>
-        <span aria-hidden="true">{EQUIPMENT_ICONS[program.equipment]}</span>
+        <span aria-hidden="true"><Icon name={EQUIPMENT_ICONS[program.equipment]} size={34} /></span>
         <div>
           <strong>{program.subtitle}</strong>
           <p className="small">
@@ -237,7 +238,7 @@ function ProgramSheet({ program, onClose, onDone }: { program: Program; onClose:
           Programm übernehmen
         </button>
       ) : (
-        <Card title="Trainingstage">
+        <Card title="Trainingstage" icon="calendar">
           <div className="chips wrap" role="group" aria-label="Trainingstage">
             {DAY_NAMES.map(([d, n]) => (
               <button key={d} className="chip" aria-pressed={days.includes(d)} onClick={() => toggle(d)}>

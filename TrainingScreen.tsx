@@ -9,7 +9,7 @@ import { Modal } from './Modal';
 import { FormCheck, movementFor } from './CameraTools';
 import { restTimer } from './restTimer';
 import { toast } from './toast';
-import { Card, fmt } from './components';
+import { Card, EmptyState, fmt } from './components';
 import { Icon } from './icons';
 import type { DayInfo, Gear, Level, Muscle, MuscleFeedback, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
 import { FREE_ID, exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
@@ -169,8 +169,8 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
             );
           })}
           {exercises.length === 0 && (
-            <Card title="Freies Training">
-              <p>Füge Übungen hinzu, so wie du heute trainieren willst. Sie gelten nur für heute, dein Plan bleibt gleich.</p>
+            <Card>
+              <EmptyState icon="plus" title="Freies Training" text="Füge Übungen hinzu, so wie du heute trainieren willst. Sie gelten nur für heute, dein Plan bleibt gleich." />
             </Card>
           )}
           <button className="block add-exercise" onClick={() => setAdding(true)}>
@@ -182,7 +182,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
             </button>
           )}
           {adding && <ExercisePicker title="Übung hinzufügen" onClose={() => setAdding(false)} onPick={addExercise} />}
-          <Card title="Heute">
+          <Card title="Heute" icon="chart">
             <div className="stats">
               <div className="stat">
                 <span className="muted">Sätze</span>
@@ -201,9 +201,17 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
           </Card>
         </>
       ) : (
-        <Card title="Heute erholen">
-          <p>Ein Spaziergang von 30–45 Minuten hilft der Regeneration.</p>
-          <p className="muted">Willst du doch trainieren, wähle oben eine Einheit.</p>
+        <Card>
+          <EmptyState
+            icon="heart"
+            title="Heute erholen"
+            text="Ein Spaziergang von 30–45 Minuten hilft der Regeneration. Willst du doch trainieren, wähle oben eine Einheit."
+            action={
+              <button className="secondary" onClick={onDiscover}>
+                <Icon name="compass" size={18} /> Routine für heute finden
+              </button>
+            }
+          />
         </Card>
       )}
     </>

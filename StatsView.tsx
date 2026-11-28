@@ -15,7 +15,7 @@ import {
   weekStreak,
 } from './stats';
 import type { Settings, WorkoutSet, WorkoutTemplate } from './types';
-import { Card, Empty, Stat, fmt } from './components';
+import { Card, Empty, EmptyState, Stat, fmt } from './components';
 import { TechniqueSheet } from './ExerciseSheets';
 
 const monthName = (m: string) => fromISO(`${m}-01`).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
@@ -59,6 +59,22 @@ export function StatsView({ sets, templates, today, settings }: { sets: WorkoutS
   const regionsShown = showAll ? REGIONS : REGIONS.filter((r) => week[r] > 0 || lastWeek[r] > 0);
   const scaleMax = Math.max(WEEKLY_RANGE.high + 4, ...REGIONS.map((r) => Math.max(week[r], lastWeek[r])));
 
+  if (!sets.some((s) => s.done))
+    return (
+      <Card>
+        <EmptyState
+          icon="chart"
+          title="Noch keine Statistik"
+          text="Nach deinem ersten Training siehst du hier Muskelverteilung, Wochen-Serie und Monatsbericht."
+          action={
+            <button className="primary" onClick={() => (location.hash = '#training')}>
+              Zum Training
+            </button>
+          }
+        />
+      </Card>
+    );
+
   return (
     <>
       <div className="stats top-stats">
@@ -73,7 +89,7 @@ export function StatsView({ sets, templates, today, settings }: { sets: WorkoutS
         </p>
       )}
 
-      <Card title={day ? `Körpergrafik ${fromISO(day).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'short' })}` : 'Körpergrafik der letzten 7 Tage'}>
+      <Card title={day ? `Körpergrafik ${fromISO(day).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'short' })}` : 'Körpergrafik der letzten 7 Tage'} icon="user">
         <div className="day-strip" role="group" aria-label="Tag wählen">
           {days.map((d) => (
             <button key={d} className={trained.has(d) ? 'trained' : ''} aria-pressed={day === d} onClick={() => setDay(day === d ? null : d)}>
@@ -86,7 +102,7 @@ export function StatsView({ sets, templates, today, settings }: { sets: WorkoutS
         <p className="muted small">Je kräftiger die Farbe, desto mehr Sätze (Hilfsmuskeln zählen halb). Tippe einen Tag an, um nur diesen zu sehen.</p>
       </Card>
 
-      <Card title="Muskelverteilung">
+      <Card title="Muskelverteilung" icon="chart">
         <div className="segmented" role="radiogroup" aria-label="Zeitraum">
           <button role="radio" aria-checked={period === 7} onClick={() => setPeriod(7)}>
             7 Tage
@@ -109,7 +125,7 @@ export function StatsView({ sets, templates, today, settings }: { sets: WorkoutS
         <p className="muted small">Ein ausgewogener Plan sieht eher rund aus. Eine Delle zeigt eine Muskelgruppe, die zu kurz kommt.</p>
       </Card>
 
-      <Card title="Sätze pro Muskel – diese Woche">
+      <Card title="Sätze pro Muskel – diese Woche" icon="list">
         {regionsShown.length === 0 ? (
           <Empty>Diese Woche noch keine Sätze.</Empty>
         ) : (
@@ -187,7 +203,7 @@ function MonthReport({
   const isCurrent = month >= monthOf(today);
 
   return (
-    <Card title="Monatsbericht">
+    <Card title="Monatsbericht" icon="calendar">
       <div className="month-nav">
         <button className="icon" aria-label="Vorheriger Monat" onClick={() => onMonth(shiftMonth(month, -1))}>
           ‹
@@ -252,7 +268,7 @@ const latestPerExercise = <T extends { exercise: string; date: string }>(xs: T[]
 export function RecordsList({ sets, onOpen }: { sets: WorkoutSet[]; onOpen: (e: string) => void }) {
   const [q, setQ] = useState('');
   const rows = recordsTable(sets).filter((r) => !q.trim() || r.exercise.toLowerCase().includes(q.trim().toLowerCase()));
-  if (!sets.some((s) => s.done)) return <Empty>Erscheint nach dem ersten Training.</Empty>;
+  if (!sets.some((s) => s.done)) return <EmptyState icon="trophy" title="Noch keine Rekorde" text="Jeder Satz, den du abhakst, zählt hier mit." />;
   return (
     <>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Übung suchen" aria-label="Rekorde durchsuchen" />

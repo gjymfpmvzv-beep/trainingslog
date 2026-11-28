@@ -16,7 +16,7 @@ export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   bodyweight: 'Körpergewicht',
   travel: 'Reisen',
 };
-export const EQUIPMENT_ICONS: Record<Equipment, string> = { gym: '🏋️', dumbbells: '💪', band: '🎗️', bodyweight: '🤸', travel: '🧳' };
+export const EQUIPMENT_ICONS = { gym: 'dumbbell', dumbbells: 'dumbbell', band: 'steps', bodyweight: 'user', travel: 'compass' } as const satisfies Record<Equipment, string>;
 export const LEVEL_LABELS: Record<ProgramLevel, string> = { beginner: 'Einsteiger', intermediate: 'Mittel', advanced: 'Fortgeschritten' };
 export const GOAL_LABELS: Record<ProgramGoal, string> = { muscle: 'Muskelaufbau', strength: 'Kraft', fitness: 'Fitness' };
 

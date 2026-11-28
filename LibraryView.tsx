@@ -103,7 +103,7 @@ export function LibraryView() {
           ))}
         </div>
       </Card>
-      <Card title={`${filtered.length} Übungen`}>
+      <Card title={`${filtered.length} Übungen`} icon="dumbbell">
         {filtered.length ? (
           <ul className="lib-list">
             {filtered.slice(0, limit).map((e) => (

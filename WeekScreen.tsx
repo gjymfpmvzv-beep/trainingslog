@@ -104,7 +104,7 @@ export function WeekScreen({ settings }: { settings: Settings }) {
         </div>
       </Card>
       {recs.length > 0 && (
-        <Card title="Hinweise">
+        <Card title="Hinweise" icon="bell">
           <ul className="recs">
             {recs.map((t) => (
               <li key={t}>{t}</li>
@@ -113,7 +113,7 @@ export function WeekScreen({ settings }: { settings: Settings }) {
         </Card>
       )}
       {data.checkins.length > 1 && (
-        <Card title="Bisherige Check-ins">
+        <Card title="Bisherige Check-ins" icon="list">
           <table>
             <tbody>
               {[...data.checkins]
