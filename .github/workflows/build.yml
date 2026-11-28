@@ -29,7 +29,7 @@ jobs:
             [ "$f" = "vite.config.ts" ] && continue
             mv "$f" src/
           done
-          for f in *.png *.svg; do
+          for f in *.png *.svg rezepte-*.json; do
             [ -e "$f" ] && mv "$f" public/
           done
           echo "src:" && ls src && echo "public:" && ls public

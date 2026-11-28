@@ -45,6 +45,22 @@ export default defineConfig({
             },
           },
           {
+            // Rezeptfotos (TheMealDB): angesehene Rezepte bleiben offline verfügbar.
+            urlPattern: /^https:\/\/www\.themealdb\.com\/images\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'recipe-photos',
+              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 120 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Rezeptkatalog (JSON neben der App): offline nutzbar, im Hintergrund aktualisiert.
+            urlPattern: /rezepte-katalog\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'recipe-catalog', cacheableResponse: { statuses: [0, 200] } },
+          },
+          {
             // Produktbilder von Open Food Facts.
             urlPattern: /^https:\/\/images\.openfoodfacts\.org\//,
             handler: 'CacheFirst',

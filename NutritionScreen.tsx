@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { db, saveSettings } from './db';
 import { sumMacros } from './calc';
 import { addDays, formatDay, todayISO } from './dates';
-import { OFF_ATTRIBUTION, SLOT_LABELS, SLOT_SHARE, copyMeals, dayDetails, slotOf, timeOf } from './food';
+import { OFF_ATTRIBUTION, SLOT_LABELS, SLOT_SHARE, copyMeals, dayDetails, slotFromTime, slotOf, timeOf } from './food';
+import { RecipeBrowser } from './RecipeBrowser';
 import { EditMeal } from './FoodSheets';
 import { AddFood } from './AddFood';
 import { NutritionStats } from './NutritionStats';
@@ -14,7 +15,7 @@ import { Icon } from './icons';
 import { formatDuration, useNow } from './SessionSummary';
 import { MEAL_SLOTS, type Fast, type Meal, type MealSlot, type Settings, type WaterEntry } from './types';
 
-type Sheet = null | { add: MealSlot } | { edit: Meal } | 'stats';
+type Sheet = null | { add: MealSlot } | { edit: Meal } | 'stats' | 'recipes';
 
 export function NutritionScreen({ settings }: { settings: Settings }) {
   const today = todayISO();
@@ -124,6 +125,9 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
       <FastCard settings={settings} />
       <DetailsCard meals={meals} />
 
+      <button className="secondary block" onClick={() => setSheet('recipes')}>
+        <Icon name="food" size={18} /> Rezepte, Wochenplan und Einkauf
+      </button>
       <button className="secondary block" onClick={() => setSheet('stats')}>
         <Icon name="chart" size={18} /> Auswertung: Woche und Monat
       </button>
@@ -144,6 +148,20 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
       {sheet && typeof sheet === 'object' && 'edit' in sheet && (
         <Modal title={sheet.edit.name} onClose={() => setSheet(null)}>
           <EditMeal meal={sheet.edit} onDone={() => setSheet(null)} />
+        </Modal>
+      )}
+      {sheet === 'recipes' && (
+        <Modal title="Rezepte" onClose={() => setSheet(null)}>
+          <RecipeBrowser
+            openKcal={Math.max(0, left)}
+            openProtein={Math.max(0, settings.protein - t.protein)}
+            onLog={async (m) => {
+              const at = date === today ? Date.now() : new Date(`${date}T12:00:00`).getTime();
+              await db.meals.add({ ...m, date, createdAt: at, slot: slotFromTime(at) });
+              toast(`Eingetragen: ${m.name}`);
+              setSheet(null);
+            }}
+          />
         </Modal>
       )}
       {sheet === 'stats' && (

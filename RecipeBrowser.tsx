@@ -30,6 +30,7 @@ import {
   type TimeBucket,
 } from './recipeData';
 import { Recipes, resizeImage } from './RecipeSheets';
+import { PhotoCatalogView } from './PhotoRecipes';
 import { toast } from './toast';
 import { fmt } from './components';
 import type { Meal, Per100, Recipe, RecipePhoto, ShoppingItem } from './types';
@@ -68,7 +69,7 @@ function Cover({ recipe, photos, large = false }: { recipe: CatalogRecipe; photo
 }
 
 export function RecipeBrowser({ openKcal, openProtein, onLog }: { openKcal: number; openProtein: number; onLog: (meal: LogMeal) => Promise<void> }) {
-  const [tab, setTab] = useState<'discover' | 'mine' | 'shopping'>('discover');
+  const [tab, setTab] = useState<'catalog' | 'discover' | 'mine' | 'plan' | 'shopping'>('catalog');
   const [f, setF] = useState<Filters>(NO_FILTER);
   const [showFilters, setShowFilters] = useState(false);
   const [open, setOpen] = useState<CatalogRecipe | null>(null);
@@ -103,11 +104,13 @@ export function RecipeBrowser({ openKcal, openProtein, onLog }: { openKcal: numb
 
   return (
     <>
-      <div className="segmented nowrap" role="radiogroup" aria-label="Rezepte">
+      <div className="segmented nowrap five" role="radiogroup" aria-label="Rezepte">
         {(
           [
-            ['discover', 'Entdecken'],
+            ['catalog', 'Katalog'],
+            ['discover', 'Klassiker'],
             ['mine', 'Meine'],
+            ['plan', 'Woche'],
             ['shopping', shoppingCount ? `Einkauf (${shoppingCount})` : 'Einkauf'],
           ] as const
         ).map(([id, label]) => (
@@ -135,6 +138,8 @@ export function RecipeBrowser({ openKcal, openProtein, onLog }: { openKcal: numb
       )}
 
       {tab === 'shopping' && <ShoppingList />}
+      {tab === 'catalog' && <PhotoCatalogView onLog={onLog} />}
+      {tab === 'plan' && <PhotoCatalogView onLog={onLog} plan />}
 
       {tab === 'discover' && (
         <>
@@ -518,7 +523,7 @@ function RecipeDetail({
 
 /** Eier als Stückzahl, sonst g/kg. */
 const amount = (i: ShoppingItem) =>
-  i.name === 'Eier' ? `${Math.max(1, Math.round(i.grams / 55))} Stück` : i.grams >= 1000 ? `${fmt(i.grams / 1000, 1)} kg` : `${fmt(i.grams)} g`;
+  !i.grams && i.note ? i.note : i.grams && i.note ? `${i.grams >= 1000 ? `${fmt(i.grams / 1000, 1)} kg` : `${fmt(i.grams)} g`} + ${i.note}` : i.name === 'Eier' ? `${Math.max(1, Math.round(i.grams / 55))} Stück` : i.grams >= 1000 ? `${fmt(i.grams / 1000, 1)} kg` : `${fmt(i.grams)} g`;
 
 function ShoppingList() {
   const items = useLiveQuery(() => db.shopping.toArray(), [], [] as ShoppingItem[]);

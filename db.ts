@@ -1,3 +1,4 @@
+import type { PlanEntry } from './photoCatalog';
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import {
   DEFAULT_SETTINGS,
@@ -43,6 +44,8 @@ class AppDB extends Dexie {
   steps!: EntityTable<StepEntry, 'date'>;
   water!: EntityTable<WaterEntry, 'date'>;
   fasts!: EntityTable<Fast, 'id'>;
+  recipeFavs!: EntityTable<{ id: string }, 'id'>;
+  mealPlan!: EntityTable<PlanEntry, 'id'>;
 
   constructor() {
     super('trainingslog');
@@ -72,6 +75,7 @@ class AppDB extends Dexie {
     this.version(10).stores({ gear: 'exercise' });
     this.version(11).stores({ steps: 'date' });
     this.version(12).stores({ water: 'date', fasts: '++id, start' });
+    this.version(13).stores({ recipeFavs: 'id', mealPlan: '++id, date' });
     this.on('populate', (tx) => {
       return tx.table('templates').bulkAdd(DEFAULT_TEMPLATES);
     });
@@ -173,13 +177,15 @@ export async function exportAll(): Promise<string> {
 }
 
 export async function deleteAllData(): Promise<void> {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.photos, db.checkins, db.bodychecks, db.shopping, db.recipePhotos, db.gear, db.steps, db.water, db.fasts], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.photos, db.checkins, db.bodychecks, db.shopping, db.recipePhotos, db.gear, db.steps, db.water, db.fasts, db.recipeFavs, db.mealPlan], async () => {
     await Promise.all([
       db.recipePhotos.clear(),
       db.gear.clear(),
       db.steps.clear(),
       db.water.clear(),
       db.fasts.clear(),
+      db.recipeFavs.clear(),
+      db.mealPlan.clear(),
       db.shopping.clear(),
       db.bodychecks.clear(),
       db.photos.clear(),

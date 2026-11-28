@@ -304,6 +304,8 @@ export interface ShoppingItem {
   grams: number;
   aisle: string;
   done: boolean;
+  /** Menge ohne Gramm (z. B. „1 Bund“). */
+  note?: string;
 }
 
 /** Ergebnis eines Körper-Checks (nur Zahlen, das Foto wird nicht gespeichert). */
