@@ -15,6 +15,7 @@ let state: TimerState = load();
 const listeners = new Set<() => void>();
 let tick: number | undefined;
 let audio: AudioContext | null = null;
+let soundOn = true;
 
 function load(): TimerState {
   try {
@@ -60,7 +61,7 @@ function signal() {
     /* nicht unterstützt */
   }
   try {
-    if (!audio) return;
+    if (!audio || !soundOn) return;
     const now = audio.currentTime;
     [0, 0.25, 0.5].forEach((offset) => {
       const osc = audio!.createOscillator();
@@ -101,6 +102,20 @@ export const restTimer = {
   },
   stop() {
     set({ endAt: null, total: 0, label: '' });
+  },
+  /** Ton ein/aus (aus den Einstellungen). */
+  setSound(on: boolean) {
+    soundOn = on;
+  },
+  /** Ton sofort abspielen (zum Testen, aus einem Tipp heraus). */
+  test() {
+    unlockAudio();
+    const was = soundOn;
+    soundOn = true;
+    window.setTimeout(() => {
+      signal();
+      soundOn = was;
+    }, 50);
   },
 };
 

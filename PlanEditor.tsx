@@ -7,7 +7,7 @@ import { toast } from './toast';
 import { Card } from './components';
 import { MUSCLE_LABELS, muscleFor } from './feedback';
 import { MUSCLES, type Muscle, type Settings, type TemplateExercise, type WorkoutTemplate } from './types';
-import { copyTemplate, formatSeconds, move } from './workout';
+import { copyTemplate, formatSeconds, move, toggleSuperset } from './workout';
 
 const WEEKDAYS: [string, string][] = [
   ['1', 'Montag'],
@@ -173,6 +173,10 @@ function TemplateEditor({ template, onCopy, onDelete }: { template: WorkoutTempl
     setDraft(next);
     void db.templates.put(next);
   };
+  const linked = (i: number) => {
+    const a = draft.exercises[i]?.superset;
+    return Boolean(a && a === draft.exercises[i + 1]?.superset);
+  };
   const patchEx = (id: string, patch: Partial<TemplateExercise>) =>
     save({ ...draft, exercises: draft.exercises.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
 
@@ -262,6 +266,15 @@ function TemplateEditor({ template, onCopy, onDelete }: { template: WorkoutTempl
                 onBlur={(e) => e.target.value !== (ex.note ?? '') && patchEx(ex.id, { note: e.target.value || undefined })}
               />
             </label>
+            {i < draft.exercises.length - 1 && (
+              <button
+                className={linked(i) ? 'secondary ss-toggle on' : 'secondary ss-toggle'}
+                aria-pressed={linked(i)}
+                onClick={() => save({ ...draft, exercises: toggleSuperset(draft.exercises, i, () => `ss-${Date.now().toString(36)}-${i}`) })}
+              >
+                {linked(i) ? '⛓ Supersatz mit nächster Übung · lösen' : '⛓ Mit nächster Übung als Supersatz'}
+              </button>
+            )}
           </li>
         ))}
       </ol>

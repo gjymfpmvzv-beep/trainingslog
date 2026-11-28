@@ -255,6 +255,7 @@ function parseV2(raw: Obj, now: number): ImportBundle {
     if (hc !== undefined) b.settings = { ...b.settings, heightCm: Math.round(hc) };
     if (act !== undefined) b.settings = { ...b.settings, activity: act };
     if (cd !== undefined) b.settings = { ...b.settings, checkinDay: Math.round(cd) };
+    for (const k of ['warmup', 'timerSound', 'keepAwake'] as const) if (typeof st[k] === 'boolean') b.settings = { ...b.settings, [k]: st[k] };
     const sg = ranged(st.stepGoal, 1000, 50000);
     if (sg !== undefined) b.settings = { ...b.settings, stepGoal: Math.round(sg) };
     const hhmm = (v: unknown) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined);
@@ -424,6 +425,7 @@ function parseExercise(e: unknown, fallbackId: string): TemplateExercise[] {
       ...(note ? { note } : {}),
       ...(isMuscle(e.muscle) ? { muscle: e.muscle } : {}),
       ...(e.bodyweight === true ? { bodyweight: true } : {}),
+      ...(typeof e.superset === 'string' && e.superset && e.superset.length <= 40 ? { superset: e.superset } : {}),
     },
   ];
 }

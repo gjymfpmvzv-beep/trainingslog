@@ -12,6 +12,7 @@ import { useToast } from './toast';
 import { TrainingScreen } from './TrainingScreen';
 import { DEFAULT_SETTINGS } from './types';
 import { TodayScreen } from './TodayScreen';
+import { INTRO_VERSION, Intro } from './Intro';
 import { Icon, type IconName } from './icons';
 import { formatSeconds } from './workout';
 
@@ -49,6 +50,8 @@ export default function App() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  useEffect(() => restTimer.setSound(settings.timerSound), [settings.timerSound]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -89,6 +92,7 @@ export default function App() {
           <SettingsScreen settings={settings} onEditPlan={() => go('plan')} onRestartSetup={() => setForceSetup(true)} />
         )}
       </main>
+      {boot !== undefined && settings.introSeen !== INTRO_VERSION && <Intro />}
       <RestTimerBar />
       <Toast />
       <nav className="tabbar" aria-label="Bereiche">

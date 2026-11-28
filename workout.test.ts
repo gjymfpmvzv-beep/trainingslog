@@ -67,3 +67,30 @@ describe('Hilfen', () => {
     expect(move([1, 2, 3], 0, -1)).toEqual([1, 2, 3]);
   });
 });
+
+import { supersetLabels, toggleSuperset } from './workout';
+
+describe('Supersätze', () => {
+  const ex = (name: string, superset?: string) => ({ name, ...(superset ? { superset } : {}) });
+  it('beschriftet Gruppen A1/A2', () => {
+    const l = supersetLabels([ex('A'), ex('B', 'x'), ex('C', 'x'), ex('D'), ex('E', 'y'), ex('F', 'y')]);
+    expect(l[0] === undefined).toBe(true);
+    expect(l[1]).toEqual({ label: 'A1', next: 'C' });
+    expect(l[2]).toEqual({ label: 'A2' });
+    expect(l[4]?.label).toBe('B1');
+  });
+  it('einzelne Kennung zählt nicht', () => {
+    expect(supersetLabels([ex('A', 'x'), ex('B')]).every((x) => x === undefined)).toBe(true);
+  });
+  it('verbinden und lösen', () => {
+    let n = 0;
+    const id = () => `g${++n}`;
+    const a = toggleSuperset([ex('A'), ex('B'), ex('C')], 0, id);
+    expect(a.map((e) => e.superset ?? null)).toEqual(['g1', 'g1', null]);
+    const b = toggleSuperset(a, 1, id);
+    expect(b.map((e) => e.superset)).toEqual(['g1', 'g1', 'g1']);
+    const c = toggleSuperset(b, 0, id);
+    expect(c[0]!.superset === undefined).toBe(true);
+    expect(c[1]!.superset).toBe(c[2]!.superset);
+  });
+});

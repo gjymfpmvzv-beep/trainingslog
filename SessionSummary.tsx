@@ -20,6 +20,35 @@ export function useNow(active: boolean): number {
   return now;
 }
 
+/** Bildschirm während des Trainings anlassen (Screen Wake Lock, iOS ab 16.4; still ignoriert, wenn nicht unterstützt). */
+export function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    type Sentinel = { release: () => Promise<void> };
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<Sentinel> } };
+    if (!nav.wakeLock) return;
+    let lock: Sentinel | null = null;
+    let alive = true;
+    const request = () => {
+      if (document.visibilityState !== 'visible') return;
+      nav.wakeLock!
+        .request('screen')
+        .then((l) => {
+          if (alive) lock = l;
+          else void l.release();
+        })
+        .catch(() => undefined);
+    };
+    request();
+    document.addEventListener('visibilitychange', request);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', request);
+      void lock?.release().catch(() => undefined);
+    };
+  }, [active]);
+}
+
 /** 1:05:09 bzw. 23:14 */
 export function formatDuration(ms: number): string {
   const sec = Math.max(0, Math.floor(ms / 1000));

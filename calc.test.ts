@@ -175,3 +175,30 @@ describe('Heute versuchen', () => {
     expect(weightStep('Kniebeuge')).toBe(2.5);
   });
 });
+
+import { warmupSets, isBarbell } from './calc';
+
+describe('Aufwärmsätze', () => {
+  it('50/70/85 % auf 2,5 kg gerundet', () => {
+    expect(warmupSets(100, 2.5, 20)).toEqual([
+      { weight: 50, reps: 8 },
+      { weight: 70, reps: 5 },
+      { weight: 85, reps: 3 },
+    ]);
+  });
+  it('nie unter der Stange, keine Doppelten', () => {
+    expect(warmupSets(40, 2.5, 20)).toEqual([
+      { weight: 20, reps: 8 },
+      { weight: 27.5, reps: 5 },
+      { weight: 35, reps: 3 },
+    ]);
+  });
+  it('leichte Gewichte ohne Aufwärmen', () => {
+    expect(warmupSets(12, 1, 0)).toEqual([]);
+  });
+  it('erkennt Langhantel-Übungen', () => {
+    expect(isBarbell('Bankdrücken')).toBe(true);
+    expect(isBarbell('Kurzhantel-Bankdrücken')).toBe(false);
+    expect(isBarbell('Schrägbankdrücken Maschine')).toBe(false);
+  });
+});

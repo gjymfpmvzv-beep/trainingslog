@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db, patchDay } from './db';
-import { estimate1RM, lastSession, phaseFor, progressionHint, todayTarget, weekNumber, weightStep } from './calc';
+import { estimate1RM, isBarbell, lastSession, phaseFor, progressionHint, todayTarget, warmupSets, weekNumber, weightStep } from './calc';
 import { FEEDBACK_QUESTIONS, MUSCLE_LABELS, distributeSets, isLastOfMuscle, mesoOf, muscleFor, setAdjustments, setDelta } from './feedback';
 import { formatDay, fromISO, todayISO } from './dates';
 import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
@@ -12,10 +12,10 @@ import { toast } from './toast';
 import { Card, EmptyState, fmt } from './components';
 import { Icon } from './icons';
 import type { DayInfo, Gear, Level, Muscle, MuscleFeedback, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
-import { FREE_ID, exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
+import { FREE_ID, exercisesForDay, formatSeconds, isNewRecord, supersetLabels, templateForDay, volume, type SupersetInfo } from './workout';
 import { newExercise } from './plan';
 import { HealthWorkoutButton } from './Steps';
-import { SessionSummary, useNow, formatDuration } from './SessionSummary';
+import { SessionSummary, useNow, useWakeLock, formatDuration } from './SessionSummary';
 
 const formatShort = (d: string) => fromISO(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
 
@@ -32,6 +32,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
   const week = weekNumber(today, settings.blockStart);
   const phase = phaseFor(week, settings.blockStart);
   const exercises = template ? exercisesForDay(template, day) : [];
+  const supersets = supersetLabels(exercises);
   const baseSets = (ex: TemplateExercise) => phase.targetSets(ex.sets);
   const base: Record<string, number> = Object.fromEntries(exercises.map((e) => [e.id, baseSets(e)]));
   const setsToday = distributeSets(exercises, (id) => base[id] ?? 0, setAdjustments(feedback, today, settings.blockStart));
@@ -49,6 +50,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
   const started = day?.startedAt;
   const ended = day?.endedAt;
   const now = useNow(Boolean(started && !ended));
+  useWakeLock(Boolean(started && !ended && settings.keepAwake));
   const startSession = () => patchDay(today, { startedAt: Date.now(), endedAt: undefined }, template?.id ?? null);
   const endSession = async () => {
     await patchDay(today, { endedAt: Date.now() }, template?.id ?? null);
@@ -156,6 +158,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
                   plannedSets={baseSets(ex)}
                   settings={settings}
                   gear={gear.find((g) => g.exercise === ex.name)}
+                  superset={supersets[i]}
                 />
                 {showFeedback && muscle && (
                   <FeedbackCard
@@ -231,6 +234,7 @@ function ExerciseCard({
   plannedSets,
   settings,
   gear,
+  superset,
 }: {
   ex: TemplateExercise;
   original: TemplateExercise;
@@ -242,6 +246,7 @@ function ExerciseCard({
   plannedSets: number;
   settings: Settings;
   gear?: Gear;
+  superset?: SupersetInfo;
 }) {
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [extra, setExtra] = useState(0);
@@ -265,6 +270,9 @@ function ExerciseCard({
     return { w: ref ? String(ref.weight) : '', r: ref ? String(ref.reps) : '' };
   };
   const [more, setMore] = useState(false);
+  const [warmDone, setWarmDone] = useState<number[]>([]);
+  const workWeight = target?.weight ?? Math.max(0, ...(last?.sets ?? []).map((x) => x.weight));
+  const warm = settings.warmup && !ex.bodyweight && weightStep(ex.name) > 1 && workWeight >= 30 ? warmupSets(workWeight, weightStep(ex.name), isBarbell(ex.name) ? settings.barWeight : 0) : [];
 
   const setDraft = (i: number, patch: Partial<Draft>) =>
     setDrafts((d) => ({ ...d, [i]: { w: '', r: '', rir: '', ...d[i], ...patch } }));
@@ -296,6 +304,10 @@ function ExerciseCard({
       delete next[i];
       return next;
     });
+    if (superset?.next) {
+      toast(record ? `Neue Bestleistung! Weiter mit ${superset.next}` : `Supersatz: weiter mit ${superset.next}`);
+      return;
+    }
     restTimer.start(ex.restSec, ex.name);
     toast(record ? `Neue Bestleistung: ${ex.name} (≈ ${fmt(estimate1RM(weight, reps), 1)} kg 1RM)` : 'Satz gespeichert');
   };
@@ -344,7 +356,8 @@ function ExerciseCard({
     patchDay(today, { exerciseNotes: { ...day?.exerciseNotes, [ex.name]: text } }, template.id);
 
   return (
-    <section className="card exercise">
+    <section className={superset ? 'card exercise superset' : 'card exercise'}>
+      {superset && <p className="ss-label">Supersatz {superset.label}{superset.next ? ` · danach ${superset.next}` : ' · jetzt Pause'}</p>}
       <div className="row-between">
         <div>
           <h2 className="exercise-name">
@@ -390,6 +403,18 @@ function ExerciseCard({
         </p>
       )}
 
+      {warm.length > 0 && logged.length === 0 && (
+        <div className="warmup" role="group" aria-label="Aufwärmsätze">
+          <span className="warmup-label">Aufwärmen</span>
+          <div className="warmup-chips">
+            {warm.map((w, i) => (
+              <button key={i} className="chip" aria-pressed={warmDone.includes(i)} onClick={() => setWarmDone((d) => (d.includes(i) ? d.filter((x) => x !== i) : [...d, i]))}>
+                {fmt(w.weight, w.weight % 1 ? 1 : 0)} × {w.reps}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="set-table" role="table" aria-label={`Sätze ${ex.name}`}>
         <div className="set-row set-head" role="row">
           <span>Satz</span>

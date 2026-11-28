@@ -21,6 +21,8 @@ export interface TemplateExercise {
   muscle?: Muscle;
   /** Übung mit eigenem Körpergewicht: leeres Gewichtsfeld zählt als 0 kg. */
   bodyweight?: boolean;
+  /** Gleiche Kennung = Supersatz (Übungen direkt hintereinander, Pause erst danach). */
+  superset?: string;
 }
 
 export const MUSCLES = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'abs'] as const;
@@ -232,6 +234,14 @@ export interface Settings {
   aiSamples: number;
   /** Tagesziel Schritte. */
   stepGoal: number;
+  /** Aufwärmsätze vorschlagen. */
+  warmup: boolean;
+  /** Ton am Ende der Pause. */
+  timerSound: boolean;
+  /** Bildschirm während des Trainings anlassen. */
+  keepAwake: boolean;
+  /** Zuletzt gesehene Einführung (Version). */
+  introSeen: string;
 }
 
 /** Eigenes Foto zu einem Rezept aus der Sammlung. */
@@ -309,6 +319,10 @@ export const DEFAULT_SETTINGS: Settings = {
   aiFactor: 1,
   aiSamples: 0,
   stepGoal: 8000,
+  warmup: true,
+  timerSound: true,
+  keepAwake: true,
+  introSeen: '',
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */

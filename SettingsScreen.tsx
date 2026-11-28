@@ -7,6 +7,7 @@ import { APP_VERSION, mealsCsv, saveFile, setsCsv } from './setup';
 import { ImportError, parseImport } from './importParser';
 import type { ProgressionMode, Settings, Theme } from './types';
 import { HealthGuide } from './Steps';
+import { restTimer } from './restTimer';
 import { Card, fmt } from './components';
 import { ProfileCard, ReminderCard } from './ProfileCards';
 import { AiSetup } from './FoodPhoto';
@@ -137,6 +138,7 @@ export function SettingsScreen({
       <ProfileCard settings={settings} />
       <ReminderCard settings={settings} />
 
+      <TrainingOptions settings={settings} />
       <HealthCard />
       <Card title="KI-Foto (Essen)" icon="food">
         <AiSetup settings={settings} compact />
@@ -252,6 +254,42 @@ function HealthCard() {
         Anleitung öffnen
       </button>
       {open && <HealthGuide onClose={() => setOpen(false)} />}
+    </Card>
+  );
+}
+
+function TrainingOptions({ settings }: { settings: Settings }) {
+  const toggle = (key: 'warmup' | 'timerSound' | 'keepAwake') => saveSettings({ [key]: !settings[key] });
+  return (
+    <Card title="Training" icon="dumbbell">
+      <label className="switch-row">
+        <span>
+          <strong>Aufwärmsätze vorschlagen</strong>
+          <span className="muted small">50 / 70 / 85 % vom Arbeitsgewicht, nur bei schwereren Übungen</span>
+        </span>
+        <input type="checkbox" role="switch" checked={settings.warmup} onChange={() => toggle('warmup')} />
+      </label>
+      <label className="switch-row">
+        <span>
+          <strong>Ton am Ende der Pause</strong>
+          <span className="muted small">Nur wenn die App offen ist und der Lautlos-Schalter aus ist</span>
+        </span>
+        <input type="checkbox" role="switch" checked={settings.timerSound} onChange={() => toggle('timerSound')} />
+      </label>
+      <label className="switch-row">
+        <span>
+          <strong>Bildschirm anlassen</strong>
+          <span className="muted small">Während ein Training läuft</span>
+        </span>
+        <input type="checkbox" role="switch" checked={settings.keepAwake} onChange={() => toggle('keepAwake')} />
+      </label>
+      <button className="secondary block" onClick={() => restTimer.test()}>
+        Ton testen
+      </button>
+      <p className="muted small">
+        Vibration und Mitteilungen bei gesperrtem Bildschirm erlaubt Apple für Web-Apps nicht. Ton und „Bildschirm anlassen“ funktionieren, solange die App
+        im Vordergrund ist.
+      </p>
     </Card>
   );
 }

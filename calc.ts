@@ -286,3 +286,28 @@ export function todayTarget(
   if (enough && atW.every((s) => s.reps >= max)) return { weight: w + step, reps: min, up: true };
   return { weight: w, reps: Math.min(max, Math.max(min, lowest + 1)), up: false };
 }
+
+/** Langhantel-Übungen (Stange zählt als Mindestgewicht beim Aufwärmen). */
+export const isBarbell = (exercise: string): boolean =>
+  /langhantel|bankdrücken$|^bankdrücken|kniebeuge$|^kniebeuge|^kreuzheben|rumänisches kreuzheben$|schulterdrücken langhantel|langhantelrudern/i.test(exercise) && !/kurzhantel|maschine/i.test(exercise);
+
+/**
+ * Aufwärmsätze vor dem Arbeitsgewicht: 50 % × 8, 70 % × 5, 85 % × 3, auf den Steigerungsschritt gerundet.
+ * Bei Langhanteln nie unter der Stange; leichte Gewichte brauchen kein eigenes Aufwärmen.
+ */
+export function warmupSets(work: number, step: number, bar: number): { weight: number; reps: number }[] {
+  if (work < Math.max(20, bar + 10)) return [];
+  const round = (w: number) => Math.round(w / step) * step;
+  const out: { weight: number; reps: number }[] = [];
+  for (const [pct, reps] of [
+    [0.5, 8],
+    [0.7, 5],
+    [0.85, 3],
+  ] as const) {
+    const w = Math.max(bar, round(work * pct));
+    if (w >= work) continue;
+    if (out.length && w <= out[out.length - 1]!.weight) continue;
+    out.push({ weight: w, reps });
+  }
+  return out;
+}

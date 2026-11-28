@@ -91,3 +91,55 @@ export function move<T>(list: T[], index: number, delta: -1 | 1): T[] {
   copy.splice(to, 0, item as T);
   return copy;
 }
+
+export interface SupersetInfo {
+  label: string;
+  next?: string;
+}
+
+/** Supersätze: aufeinanderfolgende Übungen mit gleicher Kennung, beschriftet A1/A2, B1/B2 … */
+export function supersetLabels(exercises: Pick<TemplateExercise, 'name' | 'superset'>[]): (SupersetInfo | undefined)[] {
+  const out: (SupersetInfo | undefined)[] = exercises.map(() => undefined);
+  let letter = 0;
+  let i = 0;
+  while (i < exercises.length) {
+    const g = exercises[i]!.superset;
+    let j = i;
+    while (g && j + 1 < exercises.length && exercises[j + 1]!.superset === g) j++;
+    if (g && j > i) {
+      letter++;
+      for (let k = i; k <= j; k++) {
+        out[k] = { label: `${String.fromCharCode(64 + letter)}${k - i + 1}`, ...(k < j ? { next: exercises[k + 1]!.name } : {}) };
+      }
+    }
+    i = j + 1;
+  }
+  return out;
+}
+
+/** Übung i mit der nächsten zum Supersatz verbinden bzw. die Verbindung lösen. */
+export function toggleSuperset<T extends { superset?: string }>(list: T[], i: number, newId: () => string): T[] {
+  const a = list[i];
+  const b = list[i + 1];
+  if (!a || !b) return list;
+  const out = list.map((e) => ({ ...e }));
+  if (a.superset && a.superset === b.superset) {
+    // Lösen: alles ab i+1 bekommt eine neue Gruppe (bzw. keine, wenn allein)
+    const g = a.superset;
+    const nid = newId();
+    for (let k = i + 1; k < out.length && list[k]!.superset === g; k++) out[k]!.superset = nid;
+  } else {
+    const g = a.superset ?? b.superset ?? newId();
+    out[i]!.superset = g;
+    for (let k = i + 1; k < out.length && (k === i + 1 || list[k]!.superset === b.superset) && (k === i + 1 || b.superset); k++) out[k]!.superset = g;
+  }
+  // Gruppen mit nur einer Übung auflösen
+  for (let k = 0; k < out.length; k++) {
+    const g = out[k]!.superset;
+    if (!g) continue;
+    const prev = out[k - 1]?.superset === g;
+    const next = out[k + 1]?.superset === g;
+    if (!prev && !next) delete out[k]!.superset;
+  }
+  return out;
+}
