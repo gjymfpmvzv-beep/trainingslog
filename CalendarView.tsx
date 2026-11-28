@@ -26,8 +26,13 @@ export function CalendarView({
   const planned = Object.values(settings.schedule).filter(Boolean).length || 4;
   const streak = weekStreak(trained, today, planned);
   const inMonth = [...trained].filter((d) => d.startsWith(month)).length;
-  const daysSoFar = month === monthOf(today) ? fromISO(today).getDate() : monthGrid(month).flat().filter(Boolean).length;
-  const restDays = Math.max(0, daysSoFar - inMonth);
+  // Ruhetage erst ab dem ersten Training zählen und nur bis heute.
+  const firstTraining = [...trained].sort()[0];
+  const restDays = firstTraining
+    ? monthGrid(month)
+        .flat()
+        .filter((d): d is string => d !== null && d >= firstTraining && d <= today && !trained.has(d)).length
+    : 0;
 
   const pickedSets = picked ? sets.filter((s) => s.date === picked && s.done) : [];
   const pickedDay = picked ? days.find((d) => d.date === picked) : undefined;

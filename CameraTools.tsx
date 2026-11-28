@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { db } from './db';
 import { addDays, formatDay, todayISO } from './dates';
 import { MUSCLE_LABELS, muscleFor } from './feedback';
-import { BONES, LM, MOVEMENTS, betterSide, bodyMetrics, detectReps, loadPose, repNotes, toPx, type BodyMetrics, type Frame, type Movement, type Pt, type Rep } from './pose';
+import { BONES, LM, MOVEMENTS, betterSide, bodyMetrics, detectReps, loadPose, nextTimestamp, repNotes, toPx, type BodyMetrics, type Frame, type Movement, type Pt, type Rep } from './pose';
 import { muscleLookup, setsPerMuscle, trainingDates, WEEKLY_RANGE } from './stats';
 import { toast } from './toast';
 import { MUSCLES, type BodyCheckEntry, type Muscle, type WorkoutSet, type WorkoutTemplate } from './types';
@@ -262,6 +262,12 @@ export function FormCheck({ initial = 'squat' }: { initial?: Movement }) {
     try {
       const pose = await loadPose();
       await pose.setOptions({ runningMode: 'VIDEO' });
+      if (v.readyState < 1 || !v.videoWidth) {
+        await new Promise<void>((resolve, reject) => {
+          v.addEventListener('loadedmetadata', () => resolve(), { once: true });
+          setTimeout(() => reject(new Error('metadata')), 8000);
+        });
+      }
       // iOS zeigt Frames beim Springen erst nach einmaligem Abspielen.
       await v.play().catch(() => undefined);
       v.pause();
@@ -275,7 +281,6 @@ export function FormCheck({ initial = 'squat' }: { initial?: Movement }) {
       if (!ctx) throw new Error('canvas');
       const duration = Math.min(v.duration || 0, MAX_SECONDS);
       const out: Frame[] = [];
-      let ts = 1;
       for (let t = 0; t <= duration; t += STEP) {
         await new Promise<void>((resolve) => {
           const done = () => {
@@ -287,7 +292,7 @@ export function FormCheck({ initial = 'squat' }: { initial?: Movement }) {
           setTimeout(done, 1500);
         });
         ctx.drawImage(v, 0, 0, w, h);
-        const res = pose.detectForVideo(c, (ts += 84));
+        const res = pose.detectForVideo(c, nextTimestamp());
         const lm = res.landmarks[0];
         out.push({ t, lm: lm ? lm.map((p) => toPx(p, w, h)) : null });
         setProgress(Math.round((t / duration) * 100));
@@ -296,8 +301,12 @@ export function FormCheck({ initial = 'squat' }: { initial?: Movement }) {
       setSize({ w, h });
       setFrames(out);
       if (!out.some((f) => f.lm)) setError('Keine Person erkannt. Ganzen Körper filmen, Kamera ruhig halten.');
-    } catch {
-      setError('Die Erkennung konnte nicht geladen werden. Internetverbindung prüfen und erneut versuchen.');
+    } catch (e) {
+      setError(
+        e instanceof Error && e.message === 'metadata'
+          ? 'Das Video lässt sich nicht lesen. Bitte als normales Video (nicht Zeitlupe/Live Photo) aufnehmen.'
+          : 'Die Erkennung konnte nicht geladen werden. Internetverbindung prüfen und erneut versuchen.',
+      );
     } finally {
       setProgress(null);
     }

@@ -3,7 +3,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { applyImport, db, deleteAllData, exportAll, saveSettings } from './db';
 import { carbsForTarget, kcalFromMacros } from './calc';
 import { formatDay, todayISO } from './dates';
-import { APP_VERSION, mealsCsv, setsCsv } from './setup';
+import { APP_VERSION, mealsCsv, saveFile, setsCsv } from './setup';
 import { ImportError, parseImport } from './importParser';
 import type { ProgressionMode, Settings, Theme } from './types';
 import { Card, fmt } from './components';
@@ -69,24 +69,15 @@ export function SettingsScreen({
   };
 
   const download = async () => {
-    const blob = new Blob([await exportAll()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement('a'), { href: url, download: `trainingslog-${todayISO()}.json` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const result = await saveFile(`trainingslog-${todayISO()}.json`, await exportAll(), 'application/json');
+    if (result === 'cancelled') return;
     await saveSettings({ lastExport: todayISO() });
     setStatus({ kind: 'ok', text: 'Export erstellt. Leg die Datei an einem sicheren Ort ab, z. B. in iCloud Drive.' });
   };
 
   const downloadCsv = async (kind: 'sets' | 'meals') => {
     const csv = kind === 'sets' ? setsCsv(await db.sets.toArray()) : mealsCsv(await db.meals.toArray());
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), {
-      href: url,
-      download: `trainingslog-${kind === 'sets' ? 'training' : 'ernaehrung'}-${todayISO()}.csv`,
-    });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await saveFile(`trainingslog-${kind === 'sets' ? 'training' : 'ernaehrung'}-${todayISO()}.csv`, csv, 'text/csv');
   };
 
   const sumKcal = kcalFromMacros(form.protein || 0, form.carbs || 0, form.fat || 0);

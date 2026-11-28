@@ -45,6 +45,10 @@ interface Landmarker {
 
 let cached: Promise<Landmarker> | null = null;
 
+/** Zeitstempel für detectForVideo müssen über alle Videos hinweg steigen, sonst bricht MediaPipe ab. */
+let lastTs = 0;
+export const nextTimestamp = (stepMs = 84): number => (lastTs = Math.max(lastTs + stepMs, Math.round(performance.now())));
+
 /** Lädt Programm (~1 MB) und Modell (~9 MB) beim ersten Aufruf; danach aus dem Cache. */
 export function loadPose(): Promise<Landmarker> {
   cached ??= (async () => {

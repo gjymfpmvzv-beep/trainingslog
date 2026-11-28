@@ -84,20 +84,3 @@ export function newExercise(name: string, search?: string): TemplateExercise {
     ...(search ? { search } : {}),
   };
 }
-
-export interface MealPreset {
-  name: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-}
-
-export const MEAL_PRESETS: MealPreset[] = [
-  { name: 'Haferflocken mit Milch und Banane', kcal: 610, protein: 24, carbs: 98, fat: 12 },
-  { name: 'Whey-Shake (30 g)', kcal: 120, protein: 24, carbs: 3, fat: 2 },
-  { name: 'Hähnchen, Reis, Gemüse', kcal: 810, protein: 57, carbs: 108, fat: 13 },
-  { name: 'Skyr mit Beeren und Nüssen', kcal: 565, protein: 61, carbs: 36, fat: 18 },
-  { name: 'Rinderhack-Pasta', kcal: 800, protein: 48, carbs: 100, fat: 20 },
-  { name: '2 Brote mit Erdnussbutter', kcal: 340, protein: 13, carbs: 43, fat: 13 },
-];

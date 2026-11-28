@@ -33,10 +33,14 @@ export function WeekScreen({ settings }: { settings: Settings }) {
   const trend = weightTrend(weights);
   const currentWeight = trend[trend.length - 1]?.trend ?? 88;
   const last = data.checkins[data.checkins.length - 1];
-  const prior = last?.tdee ?? formulaTdee(settings, currentWeight, today);
+  // Grundlage ist immer der Check-in VOR heute – so ergibt mehrfaches Tippen am selben Tag dasselbe Ergebnis.
+  const before = [...data.checkins].reverse().find((c) => c.date < today);
+  const doneToday = last?.date === today;
+  const prior = before?.tdee ?? formulaTdee(settings, currentWeight, today);
   const est = estimateTdee({ today, meals: data.meals, weights, prior });
   const newKcal = targetKcal(est.tdee, settings.goal, settings.rate);
   const due = checkinDue(last, today, settings.checkinDay);
+  const unchanged = newKcal === settings.kcal;
 
   const apply = async () => {
     const entry: CheckIn = {
@@ -83,12 +87,12 @@ export function WeekScreen({ settings }: { settings: Settings }) {
             du Essen einträgst und dich wiegst (ideal täglich), desto genauer wird sie. Tage unter 800 kcal zählen als unvollständig und werden ignoriert.
           </p>
         )}
-        <button className={due ? 'primary block' : 'block'} disabled={newKcal === settings.kcal && !due} onClick={apply}>
-          {newKcal === settings.kcal ? 'Check-in speichern (Ziel bleibt)' : `Übernehmen: ${fmt(newKcal)} kcal`}
+        <button className={due ? 'primary block' : 'block'} disabled={(unchanged && !due) || (doneToday && unchanged)} onClick={apply}>
+          {doneToday && unchanged ? 'Heute erledigt ✓' : unchanged ? 'Check-in speichern (Ziel bleibt)' : `Übernehmen: ${fmt(newKcal)} kcal`}
         </button>
         <p className="muted small">
           Check-in-Tag: {WEEKDAY_NAMES[settings.checkinDay]}
-          {last ? ` · letzter am ${formatDay(last.date)}` : ''}. Pro Check-in ändert sich der Verbrauch um höchstens 350 kcal.
+          {before ? ` · letzter am ${formatDay(before.date)}` : ''}. Pro Check-in ändert sich der Verbrauch um höchstens 350 kcal.
         </p>
       </Card>
 

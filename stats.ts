@@ -1,6 +1,6 @@
 import { estimate1RM } from './calc';
 import { addDays, fromISO, toISO } from './dates';
-import { MUSCLE_LABELS, muscleFor } from './feedback';
+import { muscleFor } from './feedback';
 import { MUSCLES, type ISODate, type Muscle, type WorkoutSet, type WorkoutTemplate } from './types';
 
 export type MuscleCounts = Record<Muscle, number>;
@@ -160,5 +160,3 @@ export function monthGrid(month: string): (ISODate | null)[][] {
   }
   return weeks;
 }
-
-export const muscleLabel = (m: Muscle) => MUSCLE_LABELS[m];

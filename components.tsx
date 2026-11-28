@@ -43,8 +43,3 @@ export function Stat({ label, value }: { label: string; value: string }) {
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="muted empty">{children}</p>;
 }
-
-/** Hinweis, solange eine Funktion noch nicht gebaut ist. */
-export function Upcoming({ children }: { children: ReactNode }) {
-  return <p className="upcoming">{children}</p>;
-}

@@ -23,7 +23,7 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
   const recent = useLiveQuery(() => db.meals.where('date').between(addDays(today, -30), today, true, true).toArray(), [today], [] as Meal[]);
   const t = sumMacros(meals);
   const open = Math.max(0, settings.kcal - t.kcal);
-  const frequent = frequentMeals(recent.filter((m) => m.source !== 'import' || m.foodCode));
+  const frequent = frequentMeals(recent.filter((m) => m.source !== 'quick' && (m.source !== 'import' || m.foodCode)));
 
   /** Uhrzeit: heute = jetzt, an anderen Tagen 12 Uhr (+ Reihenfolge). */
   const stamp = () => (date === today ? Date.now() : new Date(`${date}T12:00:00`).getTime() + meals.length);
@@ -121,7 +121,7 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
         ) : (
           <Empty>Noch nichts eingetragen.</Empty>
         )}
-        {yesterday.length > 0 && (
+        {yesterday.length > 0 && meals.length === 0 && (
           <button className="link" onClick={copyYesterday}>
             Alles vom Vortag übernehmen ({yesterday.length})
           </button>

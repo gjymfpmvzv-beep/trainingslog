@@ -4,7 +4,7 @@ import { formulaTdee, targetKcal } from './energy';
 import type { Goal, ISODate, Meal, Settings, TemplateId, WeekSchedule, WorkoutSet } from './types';
 
 /** App-Version (bei jeder Phase erhöhen). */
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.7.1';
 
 export interface SetupInput {
   goal: Goal;
@@ -82,4 +82,29 @@ export function backupDue(lastExport: ISODate | '', today: ISODate, hasData: boo
   if (!hasData) return false;
   if (!lastExport) return true;
   return fromISO(today).getTime() - fromISO(lastExport).getTime() >= 14 * 86_400_000;
+}
+
+/**
+ * Datei speichern. Auf dem iPhone (Home-Bildschirm-App) zuverlässiger über das Teilen-Menü
+ * („In Dateien sichern“), sonst klassischer Download.
+ */
+export async function saveFile(name: string, content: string, type: string, preferShare = true): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const blob = new Blob([content], { type });
+  try {
+    const file = new File([blob], name, { type });
+    if (preferShare && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      return 'shared';
+    }
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
+    // sonst: auf Download ausweichen
+  }
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name, rel: 'noopener' });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return 'downloaded';
 }

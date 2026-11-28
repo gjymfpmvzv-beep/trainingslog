@@ -4,6 +4,7 @@ import { db, saveSettings } from './db';
 import { todayISO } from './dates';
 import { goalOffset } from './energy';
 import { WEEKDAY_NAMES, buildIcs, type ReminderOptions } from './reminders';
+import { saveFile } from './setup';
 import { toast } from './toast';
 import type { Goal, Settings, WorkoutTemplate } from './types';
 import { Card, fmt } from './components';
@@ -107,10 +108,8 @@ export function ReminderCard({ settings }: { settings: Settings }) {
 
   const download = () => {
     const ics = buildIcs(settings, templates, todayISO(), opts);
-    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'trainingslog-erinnerungen.ics' });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    // Kalenderdateien öffnet Safari direkt mit „Zum Kalender hinzufügen“ – darum hier ohne Teilen-Menü.
+    void saveFile('trainingslog-erinnerungen.ics', ics, 'text/calendar', false);
     toast('Kalenderdatei erstellt');
   };
 
