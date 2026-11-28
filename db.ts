@@ -14,6 +14,8 @@ import {
   type RecipePhoto,
   type Gear,
   type StepEntry,
+  type WaterEntry,
+  type Fast,
   type ShoppingItem,
   type Settings,
   type WorkoutSet,
@@ -39,6 +41,8 @@ class AppDB extends Dexie {
   recipePhotos!: EntityTable<RecipePhoto, 'id'>;
   gear!: EntityTable<Gear, 'exercise'>;
   steps!: EntityTable<StepEntry, 'date'>;
+  water!: EntityTable<WaterEntry, 'date'>;
+  fasts!: EntityTable<Fast, 'id'>;
 
   constructor() {
     super('trainingslog');
@@ -67,6 +71,7 @@ class AppDB extends Dexie {
     this.version(9).stores({ recipePhotos: 'id' });
     this.version(10).stores({ gear: 'exercise' });
     this.version(11).stores({ steps: 'date' });
+    this.version(12).stores({ water: 'date', fasts: '++id, start' });
     this.on('populate', (tx) => {
       return tx.table('templates').bulkAdd(DEFAULT_TEMPLATES);
     });
@@ -100,8 +105,9 @@ export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promis
 
 /** Schreibt einen Import. Sätze und Mahlzeiten der importierten Tage werden ersetzt, nicht verdoppelt. */
 export async function applyImport(b: ImportBundle) {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.checkins, db.gear, db.steps], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.checkins, db.gear, db.steps, db.water], async () => {
     if (b.checkins?.length) await db.checkins.bulkPut(b.checkins);
+    if (b.water?.length) await db.water.bulkPut(b.water);
     if (b.steps?.length) await db.steps.bulkPut(b.steps);
     if (b.gear?.length) await db.gear.bulkPut(b.gear);
     if (b.templates?.length) await db.templates.bulkPut(b.templates);
@@ -123,7 +129,7 @@ export async function applyImport(b: ImportBundle) {
 
 /** Vollständiger Export (format 2), wieder importierbar. */
 export async function exportAll(): Promise<string> {
-  const [sets, meals, body, days, settings, templates, feedback, foods, recipes, checkins, gear, steps] = await Promise.all([
+  const [sets, meals, body, days, settings, templates, feedback, foods, recipes, checkins, gear, steps, water] = await Promise.all([
     db.sets.toArray(),
     db.meals.toArray(),
     db.body.toArray(),
@@ -136,6 +142,7 @@ export async function exportAll(): Promise<string> {
     db.checkins.toArray(),
     db.gear.toArray(),
     db.steps.toArray(),
+    db.water.toArray(),
   ]);
   const strip = <T extends { id?: number }>(rows: T[]) => rows.map(({ id: _id, ...rest }) => rest);
   const real = <T,>(rows: T[]): T[] => rows.filter((x) => !(x as { demo?: boolean }).demo);
@@ -158,6 +165,7 @@ export async function exportAll(): Promise<string> {
       checkins: real(checkins),
       gear,
       steps: real(steps),
+      water: real(water),
     },
     null,
     2,
@@ -165,11 +173,13 @@ export async function exportAll(): Promise<string> {
 }
 
 export async function deleteAllData(): Promise<void> {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.photos, db.checkins, db.bodychecks, db.shopping, db.recipePhotos, db.gear, db.steps], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.photos, db.checkins, db.bodychecks, db.shopping, db.recipePhotos, db.gear, db.steps, db.water, db.fasts], async () => {
     await Promise.all([
       db.recipePhotos.clear(),
       db.gear.clear(),
       db.steps.clear(),
+      db.water.clear(),
+      db.fasts.clear(),
       db.shopping.clear(),
       db.bodychecks.clear(),
       db.photos.clear(),
@@ -207,16 +217,18 @@ export async function requestPersistence(): Promise<boolean> {
 /** Demodaten laden. Tage mit echten Einträgen (Gewicht, Tag, Schritte, Check-in) werden nicht überschrieben. */
 export async function loadDemo(bundle: import('./demo').DemoBundle): Promise<void> {
   await removeDemo();
-  const [body, days, steps, checkins, realSetDates] = await Promise.all([
+  const [body, days, steps, checkins, realSetDates, waterRows] = await Promise.all([
     db.body.toArray(),
     db.days.toArray(),
     db.steps.toArray(),
     db.checkins.toArray(),
     db.sets.filter((s) => !s.demo).toArray(),
+    db.water.toArray(),
   ]);
   const has = (rows: { date: string }[]) => new Set(rows.map((x) => x.date));
-  const bodyD = has(body), daysD = has(days), stepsD = has(steps), ciD = has(checkins), setD = has(realSetDates);
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.feedback, db.checkins, db.steps], async () => {
+  const bodyD = has(body), daysD = has(days), stepsD = has(steps), ciD = has(checkins), setD = has(realSetDates), waterD = has(waterRows);
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.feedback, db.checkins, db.steps, db.water], async () => {
+    await db.water.bulkPut((bundle.water ?? []).filter((x) => !waterD.has(x.date)));
     await db.sets.bulkAdd(bundle.sets.filter((s) => !setD.has(s.date)));
     await db.meals.bulkAdd(bundle.meals);
     await db.body.bulkPut(bundle.body.filter((b) => !bodyD.has(b.date)));
@@ -230,7 +242,8 @@ export async function loadDemo(bundle: import('./demo').DemoBundle): Promise<voi
 /** Alle Demodaten entfernen; echte Einträge bleiben. */
 export async function removeDemo(): Promise<number> {
   let n = 0;
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.feedback, db.checkins, db.steps], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.feedback, db.checkins, db.steps, db.water], async () => {
+    n += await db.water.filter((x) => x.demo === true).delete();
     n += await db.sets.filter((x) => x.demo === true).delete();
     n += await db.meals.filter((x) => x.demo === true).delete();
     n += await db.body.filter((x) => x.demo === true).delete();

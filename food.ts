@@ -1,4 +1,4 @@
-import type { Food, Meal, Per100, Recipe, RecipeItem } from './types';
+import type { Food, Meal, MealSlot, Per100, Recipe, RecipeItem } from './types';
 
 /** Daten aus Open Food Facts stehen unter der Open Database License (ODbL). */
 export const OFF_ATTRIBUTION = 'Lebensmitteldaten: Open Food Facts (ODbL)';
@@ -38,6 +38,10 @@ export function parseOffProduct(p: unknown, now = Date.now()): Food | null {
       protein: round1(num(n.proteins_100g) ?? 0),
       carbs: round1(num(n.carbohydrates_100g) ?? 0),
       fat: round1(num(n.fat_100g) ?? 0),
+      ...opt('fiber', num(n.fiber_100g)),
+      ...opt('sugar', num(n.sugars_100g)),
+      ...opt('satFat', num(n['saturated-fat_100g'])),
+      ...opt('salt', num(n.salt_100g)),
     },
     ...(serving && serving > 0 && serving <= 2000 ? { serving: Math.round(serving) } : {}),
     ...(image ? { image } : {}),
@@ -46,15 +50,52 @@ export function parseOffProduct(p: unknown, now = Date.now()): Food | null {
   };
 }
 
-/** Nährwerte für eine Menge in Gramm. */
+const opt = (k: 'fiber' | 'sugar' | 'satFat' | 'salt', v: number | undefined) => (v !== undefined && v >= 0 && v <= 100 ? { [k]: round1(v) } : {});
+
+/** Nährwerte für eine Menge in Gramm (Details nur, wenn vorhanden). */
 export function macrosFor(per100: Per100, grams: number): Per100 {
   const f = Math.max(0, grams) / 100;
+  const d = (k: 'fiber' | 'sugar' | 'satFat' | 'salt') => (per100[k] !== undefined ? { [k]: Math.round(per100[k]! * f * 100) / 100 } : {});
   return {
     kcal: Math.round(per100.kcal * f),
     protein: round1(per100.protein * f),
     carbs: round1(per100.carbs * f),
     fat: round1(per100.fat * f),
+    ...d('fiber'),
+    ...d('sugar'),
+    ...d('satFat'),
+    ...d('salt'),
   };
+}
+
+/** Mahlzeit aus der Uhrzeit: bis 10:59 Frühstück, bis 14:59 Mittag, 17–21:59 Abend, sonst Snack. */
+export function slotFromTime(createdAt: number): MealSlot {
+  const h = new Date(createdAt).getHours();
+  if (h >= 4 && h < 11) return 'breakfast';
+  if (h >= 11 && h < 15) return 'lunch';
+  if (h >= 17 && h < 22) return 'dinner';
+  return 'snack';
+}
+
+export const slotOf = (m: Pick<Meal, 'slot' | 'createdAt'>): MealSlot => m.slot ?? slotFromTime(m.createdAt);
+
+export const SLOT_LABELS: Record<MealSlot, string> = { breakfast: 'Frühstück', lunch: 'Mittagessen', dinner: 'Abendessen', snack: 'Snacks' };
+/** Anteil am Tagesziel je Mahlzeit (Richtwert wie in gängigen Apps). */
+export const SLOT_SHARE: Record<MealSlot, number> = { breakfast: 0.25, lunch: 0.35, dinner: 0.3, snack: 0.1 };
+
+/** Uhrzeit, mit der ein Eintrag in ein Fach gelegt wird (für andere Tage / Verschieben). */
+export const SLOT_HOUR: Record<MealSlot, number> = { breakfast: 8, lunch: 12, dinner: 19, snack: 16 };
+
+/** Detail-Nährwerte eines Tages: Summe und Anzahl Einträge, die den Wert liefern. */
+export function dayDetails(meals: Meal[]): Record<'fiber' | 'sugar' | 'satFat' | 'salt', { sum: number; count: number }> {
+  const out = { fiber: { sum: 0, count: 0 }, sugar: { sum: 0, count: 0 }, satFat: { sum: 0, count: 0 }, salt: { sum: 0, count: 0 } };
+  for (const m of meals)
+    for (const k of ['fiber', 'sugar', 'satFat', 'salt'] as const)
+      if (m[k] !== undefined) {
+        out[k].sum += m[k]!;
+        out[k].count++;
+      }
+  return out;
 }
 
 /** Prüfziffer für EAN-8, EAN-13, UPC-A (12). */

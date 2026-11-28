@@ -92,6 +92,29 @@ export interface Per100 {
   protein: number;
   carbs: number;
   fat: number;
+  /** Optionale Details (nur wenn die Quelle sie liefert). */
+  fiber?: number;
+  sugar?: number;
+  satFat?: number;
+  salt?: number;
+}
+
+export const MEAL_SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
+export type MealSlot = (typeof MEAL_SLOTS)[number];
+
+/** Getrunkenes Wasser eines Tages. */
+export interface WaterEntry {
+  date: ISODate;
+  ml: number;
+  demo?: boolean;
+}
+
+/** Eine Fastenphase (Intervallfasten). */
+export interface Fast {
+  id?: number;
+  start: number;
+  end?: number;
+  goalHours: number;
 }
 
 export interface Meal {
@@ -109,6 +132,12 @@ export interface Meal {
   foodCode?: string;
   /** Nährwerte pro 100 g zum Zeitpunkt des Eintrags, damit die Menge später änderbar ist. */
   per100?: Per100;
+  /** Mahlzeit (Frühstück …). Fehlt: aus der Uhrzeit abgeleitet. */
+  slot?: MealSlot;
+  fiber?: number;
+  sugar?: number;
+  satFat?: number;
+  salt?: number;
   /** Demodaten (Simulation), lassen sich gesammelt entfernen. */
   demo?: boolean;
 }
@@ -256,6 +285,10 @@ export interface Settings {
   introSeen: string;
   /** RIR-Spalte (Wiederholungen im Tank) beim Eintragen zeigen. */
   showRir: boolean;
+  /** Wasser-Tagesziel in ml. */
+  waterGoal: number;
+  /** Fastenplan in Stunden (z. B. 16 für 16:8). */
+  fastHours: number;
 }
 
 /** Eigenes Foto zu einem Rezept aus der Sammlung. */
@@ -340,6 +373,8 @@ export const DEFAULT_SETTINGS: Settings = {
   keepAwake: true,
   introSeen: '',
   showRir: false,
+  waterGoal: 2500,
+  fastHours: 16,
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */
@@ -358,5 +393,6 @@ export interface ImportBundle {
   checkins?: CheckIn[];
   gear?: Gear[];
   steps?: StepEntry[];
+  water?: WaterEntry[];
   warnings: string[];
 }

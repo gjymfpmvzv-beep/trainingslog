@@ -6,6 +6,7 @@ import {
   type CheckIn,
   type Gear,
   type StepEntry,
+  type WaterEntry,
   type Food,
   type Level,
   type Muscle,
@@ -256,6 +257,10 @@ function parseV2(raw: Obj, now: number): ImportBundle {
     if (act !== undefined) b.settings = { ...b.settings, activity: act };
     if (cd !== undefined) b.settings = { ...b.settings, checkinDay: Math.round(cd) };
     for (const k of ['warmup', 'timerSound', 'keepAwake', 'showRir'] as const) if (typeof st[k] === 'boolean') b.settings = { ...b.settings, [k]: st[k] };
+    const wg = ranged(st.waterGoal, 500, 8000);
+    if (wg !== undefined) b.settings = { ...b.settings, waterGoal: Math.round(wg) };
+    const fh = ranged(st.fastHours, 10, 24);
+    if (fh !== undefined) b.settings = { ...b.settings, fastHours: Math.round(fh) };
     const sg = ranged(st.stepGoal, 1000, 50000);
     if (sg !== undefined) b.settings = { ...b.settings, stepGoal: Math.round(sg) };
     const hhmm = (v: unknown) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined);
@@ -353,6 +358,12 @@ function parseV2(raw: Obj, now: number): ImportBundle {
     return [{ date: x.date, steps: Math.round(n), source: x.source === 'manual' ? 'manual' : 'health', updatedAt: toNum(x.updatedAt) ?? Date.now() }];
   });
   if (steps.length) b.steps = steps;
+  const water = list(raw.water).flatMap((x): WaterEntry[] => {
+    if (!isObj(x) || !isISODate(x.date)) return [];
+    const ml = toNum(x.ml);
+    return ml !== undefined && ml >= 0 && ml <= 10000 ? [{ date: x.date, ml: Math.round(ml) }] : [];
+  });
+  if (water.length) b.water = water;
 
   b.dates = [...dates];
   return b;
@@ -402,7 +413,7 @@ export function parseImport(input: string, now = Date.now()): ImportBundle {
   else throw new ImportError('Das ist kein Export aus „Mein Trainingslog“.');
 
   bundle.dates.sort();
-  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates && !bundle.feedback && !bundle.foods && !bundle.recipes && !bundle.checkins && !bundle.gear && !bundle.steps;
+  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates && !bundle.feedback && !bundle.foods && !bundle.recipes && !bundle.checkins && !bundle.gear && !bundle.steps && !bundle.water;
   if (empty && !bundle.settings) throw new ImportError('Der Export enthält keine Daten.');
   return bundle;
 }

@@ -91,3 +91,29 @@ describe('Listen', () => {
     expect(r.map((f) => f.code)).toEqual(['2', '1']);
   });
 });
+
+import { dayDetails, slotFromTime, slotOf } from './food';
+
+describe('Mahlzeiten-Fächer', () => {
+  const at = (h: number) => new Date(2026, 10, 28, h, 30).getTime();
+  it('ordnet nach Uhrzeit zu', () => {
+    expect(slotFromTime(at(7))).toBe('breakfast');
+    expect(slotFromTime(at(12))).toBe('lunch');
+    expect(slotFromTime(at(16))).toBe('snack');
+    expect(slotFromTime(at(19))).toBe('dinner');
+    expect(slotFromTime(at(23))).toBe('snack');
+  });
+  it('festes Fach hat Vorrang', () => {
+    expect(slotOf({ slot: 'dinner', createdAt: at(8) })).toBe('dinner');
+  });
+  it('summiert Details nur, wo vorhanden', () => {
+    const d = dayDetails([
+      { date: 'x', name: 'a', kcal: 1, protein: 0, carbs: 0, fat: 0, source: 'manual', createdAt: 0, fiber: 3, salt: 0.5 },
+      { date: 'x', name: 'b', kcal: 1, protein: 0, carbs: 0, fat: 0, source: 'manual', createdAt: 0, fiber: 2 },
+      { date: 'x', name: 'c', kcal: 1, protein: 0, carbs: 0, fat: 0, source: 'quick', createdAt: 0 },
+    ]);
+    expect(d.fiber).toEqual({ sum: 5, count: 2 });
+    expect(d.salt.count).toBe(1);
+    expect(d.sugar.count).toBe(0);
+  });
+});

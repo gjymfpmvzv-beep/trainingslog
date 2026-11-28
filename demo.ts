@@ -1,7 +1,7 @@
 import { addDays, fromISO } from './dates';
 import { muscleFor } from './feedback';
 import { weightStep } from './calc';
-import type { BodyEntry, CheckIn, DayInfo, ISODate, Meal, MuscleFeedback, Settings, StepEntry, WorkoutSet, WorkoutTemplate } from './types';
+import type { BodyEntry, CheckIn, DayInfo, ISODate, Meal, MuscleFeedback, Settings, StepEntry, WaterEntry, WorkoutSet, WorkoutTemplate } from './types';
 
 /**
  * Fiktive 6-Monats-Daten zum Ausprobieren (Simulation).
@@ -16,6 +16,7 @@ export interface DemoBundle {
   feedback: MuscleFeedback[];
   checkins: CheckIn[];
   steps: StepEntry[];
+  water: WaterEntry[];
 }
 
 function rng(seed: number) {
@@ -83,7 +84,7 @@ export function buildDemo({
   days?: number;
 }): DemoBundle {
   const r = rng(seed);
-  const out: DemoBundle = { sets: [], meals: [], body: [], days: [], feedback: [], checkins: [], steps: [] };
+  const out: DemoBundle = { sets: [], meals: [], body: [], days: [], feedback: [], checkins: [], steps: [], water: [] };
   const start = addDays(today, -days);
   const state = new Map<string, { w: number; reps: number }>();
   const vacation = [addDays(start, 84), addDays(start, 94)] as const; // 10 Tage Urlaub
@@ -181,6 +182,9 @@ export function buildDemo({
         kcal += m.kcal * scale;
       }
     }
+
+    // Wasser an ~80 % der Tage
+    if (r() < 0.8) out.water.push({ date, ml: Math.round((1500 + r() * 1700 + (trained ? 400 : 0)) / 250) * 250, demo: true });
 
     // Wöchentlicher Check-in ab Woche 3
     if (dow === settings.checkinDay && week >= 3) {

@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { db } from './db';
-import { OFF_ATTRIBUTION, isValidBarcode, macrosFor, newId, searchFoods } from './food';
+import { OFF_ATTRIBUTION, SLOT_LABELS, isValidBarcode, macrosFor, newId, searchFoods, slotOf } from './food';
 import { FoodApiError, lookupBarcode, rememberFood, searchOnline } from './foodApi';
 import { ScanError, startScanner } from './scanner';
 import { toast } from './toast';
 import { fmt } from './components';
-import type { Food, Meal, Per100 } from './types';
+import { MEAL_SLOTS, type Food, type Meal, type Per100 } from './types';
 
 const parse = (v: string): number => Number.parseFloat(v.replace(',', '.'));
 
@@ -51,11 +51,11 @@ export function FoodPicker({
   confirmLabel,
   onPick,
 }: {
-  start?: 'search' | 'scan';
+  start?: 'search' | 'scan' | 'own';
   confirmLabel: string;
   onPick: (food: Food, grams: number) => void | Promise<void>;
 }) {
-  const [view, setView] = useState<View>({ kind: start });
+  const [view, setView] = useState<View>(start === 'own' ? { kind: 'own' } : { kind: start });
   if (view.kind === 'scan')
     return (
       <ScanView
@@ -460,6 +460,27 @@ export function EditMeal({ meal, onDone }: { meal: Meal; onDone: () => void }) {
       <p>
         <MacroLine m={meal} grams={meal.grams} />
       </p>
+      <div className="move-slot">
+        <span className="muted small">Verschieben nach</span>
+        <div className="chips wrap" role="radiogroup" aria-label="Mahlzeit">
+          {MEAL_SLOTS.map((s) => (
+            <button
+              key={s}
+              className="chip"
+              role="radio"
+              aria-checked={slotOf(meal) === s}
+              onClick={async () => {
+                if (meal.id === undefined || slotOf(meal) === s) return;
+                await db.meals.update(meal.id, { slot: s });
+                toast(`Verschoben: ${SLOT_LABELS[s]}`);
+                onDone();
+              }}
+            >
+              {SLOT_LABELS[s]}
+            </button>
+          ))}
+        </div>
+      </div>
       {canScale ? (
         <>
           <label>
