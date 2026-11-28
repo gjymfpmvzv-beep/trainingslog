@@ -19,6 +19,8 @@ export interface TemplateExercise {
   search?: string;
   /** Muskelgruppe für das Feedback. Leer = aus dem Namen erraten. */
   muscle?: Muscle;
+  /** Übung mit eigenem Körpergewicht: leeres Gewichtsfeld zählt als 0 kg. */
+  bodyweight?: boolean;
 }
 
 export const MUSCLES = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'abs'] as const;
@@ -165,6 +167,16 @@ export interface DayInfo {
   swaps?: Record<string, string>;
   /** Notizen pro Übung an diesem Tag: Übungsname → Text. */
   exerciseNotes?: Record<string, string>;
+  /** Nur an diesem Tag hinzugefügte Übungen (z. B. freies Training). */
+  extra?: TemplateExercise[];
+}
+
+/** Gerät im eigenen Studio zu einer Übung (Nummer und/oder Foto). */
+export interface Gear {
+  exercise: string;
+  number?: string;
+  photo?: string;
+  updatedAt: number;
 }
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -299,5 +311,6 @@ export interface ImportBundle {
   foods?: Food[];
   recipes?: Recipe[];
   checkins?: CheckIn[];
+  gear?: Gear[];
   warnings: string[];
 }

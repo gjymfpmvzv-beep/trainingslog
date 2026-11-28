@@ -488,3 +488,39 @@ ul.records li .small { grid-column: 1 / -1; }
 ul.sessions li { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .name-link { all: unset; cursor: pointer; font: inherit; color: inherit; min-height: 44px; display: inline-flex; align-items: center; gap: 4px; }
 .name-link span { color: var(--muted); font-weight: 400; }
+
+.head-links { display: flex; gap: 16px; }
+.add-exercise { margin: 4px 0 12px; border-style: dashed; }
+.gear-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--soft); border-radius: 999px; padding: 2px 10px 2px 2px; margin: 4px 0 0; }
+.gear-badge img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.gear-badge:not(:has(img)) { padding-left: 10px; }
+.gear-card { margin-top: 12px; }
+.gear-photo { width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--radius); margin: 8px 0; }
+.file-button { display: inline-flex; align-items: center; justify-content: center; }
+.section-title { font-size: 20px; margin: 22px 0 8px; }
+.filter-row { margin-bottom: 6px; }
+.filter-row > span { display: block; margin-bottom: 2px; }
+.program-list { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 10px; }
+.program-card { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 12px; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+.program-tile { flex: none; width: 76px; height: 76px; border-radius: 12px; display: grid; place-items: center; font-size: 30px; position: relative; background: var(--soft); }
+.program-tile small { position: absolute; right: 6px; bottom: 4px; font-size: 13px; font-weight: 800; color: var(--ink); }
+.program-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.program-text strong { font-size: 17px; }
+.program-meta { font-size: 13px; color: var(--muted); }
+.eq-gym .program-tile, .equip-tile.eq-gym, .program-hero.eq-gym { background: color-mix(in srgb, #d6452f 16%, var(--card)); }
+.eq-dumbbells .program-tile, .equip-tile.eq-dumbbells, .program-hero.eq-dumbbells { background: color-mix(in srgb, #3b6fd8 16%, var(--card)); }
+.eq-band .program-tile, .equip-tile.eq-band, .program-hero.eq-band { background: color-mix(in srgb, #8a4fd1 16%, var(--card)); }
+.eq-bodyweight .program-tile, .equip-tile.eq-bodyweight, .program-hero.eq-bodyweight { background: color-mix(in srgb, #2f9e6a 16%, var(--card)); }
+.eq-travel .program-tile, .equip-tile.eq-travel, .program-hero.eq-travel { background: color-mix(in srgb, #d8932b 18%, var(--card)); }
+.equip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 24px; }
+.equip-tile { all: unset; box-sizing: border-box; cursor: pointer; border-radius: var(--radius); padding: 14px; min-height: 96px; display: grid; grid-template-columns: 1fr auto; align-items: start; }
+.equip-tile span { font-size: 30px; grid-row: span 2; }
+.equip-tile strong { font-size: 16px; }
+.program-hero { display: flex; gap: 12px; align-items: center; border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+.program-hero > span { font-size: 36px; }
+.program-hero p { margin: 2px 0 0; }
+ol.ex-list { margin: 0; padding-left: 20px; }
+ol.ex-list li { padding: 5px 0; }
+ol.ex-list li span:first-child { display: block; }
+.check-line { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.check-line input { width: auto; }

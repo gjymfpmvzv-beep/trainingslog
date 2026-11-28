@@ -101,13 +101,16 @@ const KNOWN: Record<string, Targets> = {
 
 /** Stichwort-Regeln (deutsch + englisch). Reihenfolge zählt: Spezielles zuerst. */
 const RULES: [RegExp, Targets][] = [
+  [/pull ?apart/, T(['rearDelt', 'upperBack'])],
+  [/superman|rückenstrecker/, T(['lowerBack'], ['glutes'])],
+  [/mountain ?climber/, T(['abs'], ['quads', 'frontDelt'])],
   [/face ?pull|reverse fly|rear delt|reverse.*butterfly|hintere schulter/, T(['rearDelt', 'upperBack'])],
   [/seitheben|lateral raise|side raise/, T(['sideDelt'])],
   [/frontheben|front raise/, T(['frontDelt'])],
   [/shrug|nackenheben/, T(['upperBack'])],
   [/wade|calf/, T(['calves'])],
   [/adduktor|adductor|adduction/, T(['adductors'])],
-  [/hip thrust|glute|po-|gesäß|beckenheben|kickback.*(po|glute)|abduktor|abductor/, T(['glutes'], ['hamstrings'])],
+  [/hip thrust|glute|po-|gesäß|beckenheben|hüftheben|bridge|kickback.*(po|glute)|abduktor|abductor/, T(['glutes'], ['hamstrings'])],
   [/beinbeuger|leg curl|hamstring|nordic/, T(['hamstrings'])],
   [/beinstrecker|leg extension/, T(['quads'])],
   [/rumän|romanian|stiff.?leg/, T(['hamstrings', 'glutes'], ['lowerBack'])],

@@ -49,12 +49,17 @@ export function templateForDay(
 ): WorkoutTemplate | null {
   const id = day ? day.templateId : (schedule[String(fromISO(date).getDay())] ?? null);
   if (!id) return null;
+  if (id === FREE_ID) return FREE_TEMPLATE;
   return templates.find((t) => t.id === id) ?? null;
 }
 
-/** Übungen des Tages, mit heutigen Tauschen angewendet. */
+/** Freies Training: leere Einheit, Übungen kommen nur für den Tag dazu. */
+export const FREE_ID = 'free';
+export const FREE_TEMPLATE: WorkoutTemplate = { id: FREE_ID, name: 'Freies Training', order: 999, exercises: [] };
+
+/** Übungen des Tages, mit heutigen Tauschen angewendet, plus nur heute hinzugefügte Übungen. */
 export function exercisesForDay(template: WorkoutTemplate, day: DayInfo | undefined): TemplateExercise[] {
-  return template.exercises.map((ex) => {
+  return [...template.exercises, ...(day?.extra ?? [])].map((ex) => {
     const swapped = day?.swaps?.[ex.id];
     return swapped ? { ...ex, name: swapped, search: undefined } : ex;
   });

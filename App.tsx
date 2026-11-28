@@ -4,6 +4,7 @@ import { db, ensureTemplates, getSettings } from './db';
 import { Onboarding } from './Onboarding';
 import { NutritionScreen } from './NutritionScreen';
 import { PlanEditor } from './PlanEditor';
+import { DiscoverScreen } from './DiscoverScreen';
 import { ProgressScreen } from './ProgressScreen';
 import { restTimer, useRestTimer } from './restTimer';
 import { SettingsScreen } from './SettingsScreen';
@@ -20,11 +21,11 @@ const TABS = [
   { id: 'woche', label: 'Woche', icon: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5' },
   { id: 'einstellungen', label: 'Mehr', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
 ] as const;
-type TabId = (typeof TABS)[number]['id'] | 'plan';
+type TabId = (typeof TABS)[number]['id'] | 'plan' | 'entdecken';
 
 const readHash = (): TabId => {
   const h = location.hash.slice(1);
-  return h === 'plan' || TABS.some((t) => t.id === h) ? (h as TabId) : 'training';
+  return h === 'plan' || h === 'entdecken' || TABS.some((t) => t.id === h) ? (h as TabId) : 'training';
 };
 
 export default function App() {
@@ -73,7 +74,8 @@ export default function App() {
   return (
     <>
       <main>
-        {tab === 'training' && <TrainingScreen settings={settings} onEditPlan={() => go('plan')} />}
+        {tab === 'training' && <TrainingScreen settings={settings} onEditPlan={() => go('plan')} onDiscover={() => go('entdecken')} />}
+        {tab === 'entdecken' && <DiscoverScreen settings={settings} onBack={() => go('training')} />}
         {tab === 'plan' && <PlanEditor settings={settings} onBack={() => go('training')} />}
         {tab === 'essen' && <NutritionScreen settings={settings} />}
         {tab === 'fortschritt' && <ProgressScreen settings={settings} />}
@@ -88,7 +90,7 @@ export default function App() {
         {TABS.map((t) => (
           <button
             key={t.id}
-            aria-current={tab === t.id || (t.id === 'training' && tab === 'plan') ? 'page' : undefined}
+            aria-current={tab === t.id || (t.id === 'training' && (tab === 'plan' || tab === 'entdecken')) ? 'page' : undefined}
             onClick={() => go(t.id)}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">

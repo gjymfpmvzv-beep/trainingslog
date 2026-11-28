@@ -9,7 +9,8 @@ import { fromISO } from './dates';
 import { Modal } from './Modal';
 import { guideFor, videoSearchUrl } from './exerciseGuide';
 import { Stat, fmt } from './components';
-import type { Settings, WorkoutSet } from './types';
+import type { Gear, Settings, WorkoutSet } from './types';
+import { resizeImage } from './RecipeSheets';
 import { platesPerSide } from './workout';
 
 type LoadState = { status: 'loading' } | { status: 'ok'; items: LibraryExercise[] } | { status: 'error' };
@@ -99,6 +100,7 @@ export function TechniqueSheet({ name, search, libId, onClose }: { name: string;
             )}
           </div>
           <QuickRecords sets={sets} name={name} />
+          <GearCard exercise={name} />
         </>
       )}
 
@@ -176,6 +178,49 @@ export function TechniqueSheet({ name, search, libId, onClose }: { name: string;
   );
 }
 
+/** Mein Studio: Gerätenummer und Foto, bleibt auf dem Gerät. */
+function GearCard({ exercise }: { exercise: string }) {
+  const gear = useLiveQuery(() => db.gear.get(exercise), [exercise]);
+  const [busy, setBusy] = useState(false);
+  const save = async (patch: Partial<Gear>) => {
+    const next: Gear = { exercise, ...gear, ...patch, updatedAt: Date.now() };
+    if (!next.number && !next.photo) await db.gear.delete(exercise);
+    else await db.gear.put(next);
+  };
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      await save({ photo: await resizeImage(f, 700) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <details className="gear-card" open={Boolean(gear)}>
+      <summary>Mein Studio: Gerät {gear?.number ? `· Nr. ${gear.number}` : ''}</summary>
+      <label>
+        Gerätenummer (optional)
+        <input
+          key={gear?.number ?? ''}
+          defaultValue={gear?.number ?? ''}
+          placeholder="z. B. 07"
+          onBlur={(e) => e.target.value.trim() !== (gear?.number ?? '') && save({ number: e.target.value.trim() || undefined })}
+        />
+      </label>
+      {gear?.photo && <img className="gear-photo" src={gear.photo} alt={`Gerät für ${exercise}`} />}
+      <div className="button-row">
+        <label className="button file-button">
+          {busy ? 'Wird gespeichert …' : gear?.photo ? 'Foto ersetzen' : 'Foto vom Gerät'}
+          <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+        </label>
+        {gear?.photo && <button onClick={() => save({ photo: undefined })}>Foto entfernen</button>}
+      </div>
+      <p className="muted small">Hilft dir, das richtige Gerät schnell wiederzufinden. Das Foto bleibt nur auf deinem iPhone.</p>
+    </details>
+  );
+}
+
 const shortDate = (d: string) => fromISO(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
 const kg = (n: number) => `${fmt(n, n % 1 ? 1 : 0)} kg`;
 
@@ -184,8 +229,14 @@ function QuickRecords({ sets, name }: { sets: WorkoutSet[]; name: string }) {
   if (!r.sets) return <p className="muted small">Noch keine Sätze. Rekorde erscheinen nach dem ersten Training.</p>;
   return (
     <div className="stats">
-      <Stat label="Schwerstes Gewicht" value={r.heaviest ? kg(r.heaviest.weight) : '–'} />
-      <Stat label="ca. 1RM" value={r.bestE1rm ? kg(r.bestE1rm.value) : '–'} />
+      {r.heaviest && r.heaviest.weight > 0 ? (
+        <>
+          <Stat label="Schwerstes Gewicht" value={kg(r.heaviest.weight)} />
+          <Stat label="ca. 1RM" value={r.bestE1rm ? kg(r.bestE1rm.value) : '–'} />
+        </>
+      ) : (
+        <Stat label="Meiste Wdh." value={String(r.mostReps?.reps ?? 0)} />
+      )}
       <Stat label="Trainings" value={String(r.sessions)} />
     </div>
   );

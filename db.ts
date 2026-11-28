@@ -12,6 +12,7 @@ import {
   type ProgressPhoto,
   type Recipe,
   type RecipePhoto,
+  type Gear,
   type ShoppingItem,
   type Settings,
   type WorkoutSet,
@@ -35,6 +36,7 @@ class AppDB extends Dexie {
   bodychecks!: EntityTable<BodyCheckEntry, 'id'>;
   shopping!: EntityTable<ShoppingItem, 'id'>;
   recipePhotos!: EntityTable<RecipePhoto, 'id'>;
+  gear!: EntityTable<Gear, 'exercise'>;
 
   constructor() {
     super('trainingslog');
@@ -61,6 +63,7 @@ class AppDB extends Dexie {
     this.version(8).stores({ shopping: '++id, name' });
     // Version 9: eigene Fotos zu Rezepten der Sammlung.
     this.version(9).stores({ recipePhotos: 'id' });
+    this.version(10).stores({ gear: 'exercise' });
     this.on('populate', (tx) => {
       return tx.table('templates').bulkAdd(DEFAULT_TEMPLATES);
     });
@@ -94,8 +97,9 @@ export async function saveSettings(patch: Partial<Omit<Settings, 'id'>>): Promis
 
 /** Schreibt einen Import. Sätze und Mahlzeiten der importierten Tage werden ersetzt, nicht verdoppelt. */
 export async function applyImport(b: ImportBundle) {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.checkins], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.checkins, db.gear], async () => {
     if (b.checkins?.length) await db.checkins.bulkPut(b.checkins);
+    if (b.gear?.length) await db.gear.bulkPut(b.gear);
     if (b.templates?.length) await db.templates.bulkPut(b.templates);
     if (b.feedback?.length) await db.feedback.bulkPut(b.feedback);
     if (b.foods?.length) await db.foods.bulkPut(b.foods);
@@ -115,7 +119,7 @@ export async function applyImport(b: ImportBundle) {
 
 /** Vollständiger Export (format 2), wieder importierbar. */
 export async function exportAll(): Promise<string> {
-  const [sets, meals, body, days, settings, templates, feedback, foods, recipes, checkins] = await Promise.all([
+  const [sets, meals, body, days, settings, templates, feedback, foods, recipes, checkins, gear] = await Promise.all([
     db.sets.toArray(),
     db.meals.toArray(),
     db.body.toArray(),
@@ -126,6 +130,7 @@ export async function exportAll(): Promise<string> {
     db.foods.toArray(),
     db.recipes.toArray(),
     db.checkins.toArray(),
+    db.gear.toArray(),
   ]);
   const strip = <T extends { id?: number }>(rows: T[]) => rows.map(({ id: _id, ...rest }) => rest);
   return JSON.stringify(
@@ -145,6 +150,7 @@ export async function exportAll(): Promise<string> {
       foods: foods.filter((f) => f.source === 'own' || f.favorite),
       recipes,
       checkins,
+      gear,
     },
     null,
     2,
@@ -152,9 +158,10 @@ export async function exportAll(): Promise<string> {
 }
 
 export async function deleteAllData(): Promise<void> {
-  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.photos, db.checkins, db.bodychecks, db.shopping, db.recipePhotos], async () => {
+  await db.transaction('rw', [db.sets, db.meals, db.body, db.days, db.settings, db.templates, db.feedback, db.foods, db.recipes, db.photos, db.checkins, db.bodychecks, db.shopping, db.recipePhotos, db.gear], async () => {
     await Promise.all([
       db.recipePhotos.clear(),
+      db.gear.clear(),
       db.shopping.clear(),
       db.bodychecks.clear(),
       db.photos.clear(),

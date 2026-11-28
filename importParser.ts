@@ -4,6 +4,7 @@ import {
   MUSCLES,
   type BodyEntry,
   type CheckIn,
+  type Gear,
   type Food,
   type Level,
   type Muscle,
@@ -218,11 +219,13 @@ function parseV2(raw: Obj, now: number): ImportBundle {
     if (!isObj(d) || !isISODate(d.date)) continue;
     const swaps = stringMap(d.swaps);
     const exerciseNotes = stringMap(d.exerciseNotes, 500);
+    const extra = list(d.extra).flatMap((e, i) => parseExercise(e, `${d.date}-x${i}`));
     b.days.push({
       date: d.date,
       templateId: text(d.templateId, 80) ?? null,
       ...(swaps ? { swaps } : {}),
       ...(exerciseNotes ? { exerciseNotes } : {}),
+      ...(extra.length ? { extra } : {}),
     });
   }
 
@@ -261,26 +264,7 @@ function parseV2(raw: Obj, now: number): ImportBundle {
     const id = text(t.id, 80);
     const name = text(t.name);
     if (!id || !name) return [];
-    const exercises = list(t.exercises).flatMap((e, ei): TemplateExercise[] => {
-      const exName = isObj(e) ? text(e.name) : undefined;
-      if (!isObj(e) || !exName) return [];
-      const repMin = clampInt(e.repMin, 1, 100, 8);
-      const search = text(e.search);
-      const note = text(e.note, 500);
-      return [
-        {
-          id: text(e.id, 80) ?? `${id}-${ei + 1}`,
-          name: exName,
-          sets: clampInt(e.sets, 1, 20, 3),
-          repMin,
-          repMax: Math.max(repMin, clampInt(e.repMax, 1, 100, repMin)),
-          restSec: clampInt(e.restSec, 0, 900, 90),
-          ...(search ? { search } : {}),
-          ...(note ? { note } : {}),
-          ...(isMuscle(e.muscle) ? { muscle: e.muscle } : {}),
-        },
-      ];
-    });
+    const exercises = list(t.exercises).flatMap((e, ei) => parseExercise(e, `${id}-${ei + 1}`));
     return [{ id, name, order: clampInt(t.order, 0, 1000, ti), exercises }];
   });
   if (templates.length) b.templates = templates;
@@ -348,6 +332,14 @@ function parseV2(raw: Obj, now: number): ImportBundle {
     return [{ date: c.date, tdee, kcal, ...(trend !== undefined ? { trend } : {}), ...(intakeAvg !== undefined ? { intakeAvg } : {}) }];
   });
   if (checkins.length) b.checkins = checkins;
+  const gear = list(raw.gear).flatMap((g): Gear[] => {
+    const o = g as Partial<Gear>;
+    if (typeof o.exercise !== 'string' || !o.exercise) return [];
+    const number = typeof o.number === 'string' && o.number ? o.number : undefined;
+    const photo = typeof o.photo === 'string' && o.photo.startsWith('data:image/') ? o.photo : undefined;
+    return number || photo ? [{ exercise: o.exercise, ...(number ? { number } : {}), ...(photo ? { photo } : {}), updatedAt: Number(o.updatedAt) || Date.now() }] : [];
+  });
+  if (gear.length) b.gear = gear;
 
   b.dates = [...dates];
   return b;
@@ -397,7 +389,29 @@ export function parseImport(input: string, now = Date.now()): ImportBundle {
   else throw new ImportError('Das ist kein Export aus „Mein Trainingslog“.');
 
   bundle.dates.sort();
-  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates && !bundle.feedback && !bundle.foods && !bundle.recipes && !bundle.checkins;
+  const empty = !bundle.sets.length && !bundle.meals.length && !bundle.body.length && !bundle.templates && !bundle.feedback && !bundle.foods && !bundle.recipes && !bundle.checkins && !bundle.gear;
   if (empty && !bundle.settings) throw new ImportError('Der Export enthält keine Daten.');
   return bundle;
+}
+
+function parseExercise(e: unknown, fallbackId: string): TemplateExercise[] {
+  const exName = isObj(e) ? text(e.name) : undefined;
+  if (!isObj(e) || !exName) return [];
+  const repMin = clampInt(e.repMin, 1, 100, 8);
+  const search = text(e.search);
+  const note = text(e.note, 500);
+  return [
+    {
+      id: text(e.id, 80) ?? fallbackId,
+      name: exName,
+      sets: clampInt(e.sets, 1, 20, 3),
+      repMin,
+      repMax: Math.max(repMin, clampInt(e.repMax, 1, 100, repMin)),
+      restSec: clampInt(e.restSec, 0, 900, 90),
+      ...(search ? { search } : {}),
+      ...(note ? { note } : {}),
+      ...(isMuscle(e.muscle) ? { muscle: e.muscle } : {}),
+      ...(e.bodyweight === true ? { bodyweight: true } : {}),
+    },
+  ];
 }

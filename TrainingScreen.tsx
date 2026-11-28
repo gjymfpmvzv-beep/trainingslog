@@ -12,12 +12,13 @@ import { FormCheck, movementFor } from './CameraTools';
 import { restTimer } from './restTimer';
 import { toast } from './toast';
 import { Card, fmt } from './components';
-import type { DayInfo, Level, Muscle, MuscleFeedback, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
-import { exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
+import type { DayInfo, Gear, Level, Muscle, MuscleFeedback, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
+import { FREE_ID, exercisesForDay, formatSeconds, isNewRecord, templateForDay, volume } from './workout';
+import { newExercise } from './plan';
 
 const RIR_OPTIONS = ['', '0', '1', '2', '3', '4'];
 
-export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; onEditPlan: () => void }) {
+export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings: Settings; onEditPlan: () => void; onDiscover: () => void }) {
   const today = todayISO();
   const templates = useLiveQuery(() => db.templates.orderBy('order').toArray(), [], [] as WorkoutTemplate[]);
   const day = useLiveQuery(() => db.days.get(today), [today]);
@@ -40,14 +41,27 @@ export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; o
   ).length;
 
   const choose = (id: string | null) => patchDay(today, { templateId: id }, template?.id ?? null);
+  const [adding, setAdding] = useState(false);
+  const gear = useLiveQuery(() => db.gear.toArray(), [], [] as Gear[]);
+  const addExercise = async (name: string, search?: string) => {
+    const ex = newExercise(name, search);
+    await patchDay(today, { extra: [...(day?.extra ?? []), ex] }, template?.id ?? FREE_ID);
+    setAdding(false);
+    toast(`${name} für heute hinzugefügt`);
+  };
 
   return (
     <>
       <header className="screen-head row-between">
         <span className="muted">{formatDay(today)}</span>
-        <button className="link" onClick={onEditPlan}>
-          Plan bearbeiten
-        </button>
+        <span className="head-links">
+          <button className="link" onClick={onDiscover}>
+            Entdecken
+          </button>
+          <button className="link" onClick={onEditPlan}>
+            Plan bearbeiten
+          </button>
+        </span>
       </header>
       <TodayHints today={today} settings={settings} />
       <Card tone="hero">
@@ -62,6 +76,9 @@ export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; o
             {t.name}
           </button>
         ))}
+        <button className="chip" aria-pressed={template?.id === FREE_ID} onClick={() => choose(FREE_ID)}>
+          + Freies Training
+        </button>
         <button className="chip" aria-pressed={!template} onClick={() => choose(null)}>
           Ruhetag
         </button>
@@ -87,6 +104,7 @@ export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; o
                   targetSets={setsToday[ex.id] ?? baseSets(ex)}
                   plannedSets={baseSets(ex)}
                   settings={settings}
+                  gear={gear.find((g) => g.exercise === ex.name)}
                 />
                 {showFeedback && muscle && (
                   <FeedbackCard
@@ -99,6 +117,15 @@ export function TrainingScreen({ settings, onEditPlan }: { settings: Settings; o
               </div>
             );
           })}
+          {exercises.length === 0 && (
+            <Card title="Freies Training">
+              <p>Füge Übungen hinzu, so wie du heute trainieren willst. Sie gelten nur für heute, dein Plan bleibt gleich.</p>
+            </Card>
+          )}
+          <button className="block add-exercise" onClick={() => setAdding(true)}>
+            + Übung hinzufügen
+          </button>
+          {adding && <ExercisePicker title="Übung hinzufügen" onClose={() => setAdding(false)} onPick={addExercise} />}
           <Card title="Heute">
             <div className="stats">
               <div className="stat">
@@ -138,6 +165,7 @@ function ExerciseCard({
   targetSets,
   plannedSets,
   settings,
+  gear,
 }: {
   ex: TemplateExercise;
   original: TemplateExercise;
@@ -148,6 +176,7 @@ function ExerciseCard({
   targetSets: number;
   plannedSets: number;
   settings: Settings;
+  gear?: Gear;
 }) {
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [extra, setExtra] = useState(0);
@@ -159,6 +188,7 @@ function ExerciseCard({
   const last = lastSession(allSets, ex.name, today);
   const rows = Math.max(targetSets + extra, logged.length);
   const swapped = Boolean(day?.swaps?.[ex.id]);
+  const isExtra = !template.exercises.some((e) => e.id === ex.id);
   const note = day?.exerciseNotes?.[ex.name] ?? '';
 
   const placeholder = (i: number) => {
@@ -172,7 +202,7 @@ function ExerciseCard({
   const complete = async (i: number) => {
     const d = drafts[i] ?? { w: '', r: '', rir: '' };
     const ph = placeholder(i);
-    const weight = Number.parseFloat((d.w || ph.w).replace(',', '.'));
+    const weight = Number.parseFloat((d.w || ph.w || (ex.bodyweight ? '0' : '')).replace(',', '.'));
     const reps = Number.parseInt(d.r || ph.r, 10);
     if (!Number.isFinite(weight) || weight < 0 || !Number.isFinite(reps) || reps <= 0) {
       toast('Gewicht und Wiederholungen eintragen');
@@ -207,7 +237,13 @@ function ExerciseCard({
 
   const applySwap = async (permanent: boolean) => {
     if (!pendingSwap) return;
-    if (permanent) {
+    if (permanent && isExtra) {
+      const extra = (day?.extra ?? []).map((e) => (e.id === ex.id ? { ...e, name: pendingSwap.name, search: pendingSwap.search } : e));
+      const swaps = { ...day?.swaps };
+      delete swaps[ex.id];
+      await patchDay(today, { extra, swaps }, template.id);
+      toast('Getauscht');
+    } else if (permanent) {
       const exercises = template.exercises.map((e) =>
         e.id === ex.id ? { ...e, name: pendingSwap.name, ...(pendingSwap.search ? { search: pendingSwap.search } : { search: undefined }) } : e,
       );
@@ -232,6 +268,8 @@ function ExerciseCard({
     await patchDay(today, { swaps }, template.id);
   };
 
+  const removeExtra = () => patchDay(today, { extra: (day?.extra ?? []).filter((e) => e.id !== ex.id) }, template.id);
+
   const saveNote = (text: string) =>
     patchDay(today, { exerciseNotes: { ...day?.exerciseNotes, [ex.name]: text } }, template.id);
 
@@ -247,7 +285,14 @@ function ExerciseCard({
           <p className="muted">
             {targetSets} × {ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`} · Pause {formatSeconds(ex.restSec)}
             {swapped && ` · statt ${original.name}`}
+            {isExtra && ' · nur heute'}
           </p>
+          {gear && (
+            <p className="gear-badge">
+              {gear.photo && <img src={gear.photo} alt="" />}
+              {gear.number ? `Gerät ${gear.number}` : 'Mein Gerät'}
+            </p>
+          )}
           {targetSets !== plannedSets && (
             <p className="badge">
               {targetSets > plannedSets ? `+${targetSets - plannedSets}` : `−${plannedSets - targetSets}`}{' '}
@@ -257,7 +302,11 @@ function ExerciseCard({
         </div>
       </div>
       {ex.note && <p className="muted">{ex.note}</p>}
-      <p className="hint">{progressionHint(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets, settings.progression)}</p>
+      <p className="hint">
+        {ex.bodyweight && !last
+          ? 'Eigenes Körpergewicht: kg leer lassen. Mit Zusatzgewicht (Weste, Hantel) trägst du nur das Zusatzgewicht ein.'
+          : progressionHint(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets, settings.progression)}
+      </p>
 
       <div className="set-table" role="table" aria-label={`Sätze ${ex.name}`}>
         <div className="set-row set-head" role="row">
@@ -324,6 +373,7 @@ function ExerciseCard({
         <button onClick={() => setSheet('form')}>Form</button>
         <button onClick={() => setShowNote((v) => !v)}>Notiz</button>
         {swapped && <button onClick={undoSwap}>Original</button>}
+        {isExtra && logged.length === 0 && <button onClick={removeExtra}>Entfernen</button>}
       </div>
 
       {(showNote || note) && (
@@ -358,7 +408,7 @@ function ExerciseCard({
             <button className="primary" onClick={() => applySwap(false)}>
               Nur heute
             </button>
-            <button onClick={() => applySwap(true)}>Dauerhaft im Plan</button>
+            <button onClick={() => applySwap(true)}>{isExtra ? 'Für heute ersetzen' : 'Dauerhaft im Plan'}</button>
           </div>
         </Modal>
       )}
