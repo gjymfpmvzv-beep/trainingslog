@@ -19,6 +19,9 @@ import { BlockAction } from './TodayScreen';
 import { SessionSummary, useNow, useWakeLock, formatDuration } from './SessionSummary';
 
 
+/** Ab so langer Pause ohne Satz fragt die App, ob das Training vergessen wurde. */
+const STALE_MS = 75 * 60 * 1000;
+
 const RIR_OPTIONS = ['', '0', '1', '2', '3', '4'];
 
 export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings: Settings; onEditPlan: () => void; onDiscover: () => void }) {
@@ -56,6 +59,11 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
     await patchDay(today, { endedAt: Date.now() }, template?.id ?? null);
     setSummary(true);
   };
+  const lastActivity = Math.max(started ?? 0, ...todaySets.filter((x) => x.done).map((x) => x.createdAt));
+  const endAtLast = async () => {
+    await patchDay(today, { endedAt: lastActivity }, template?.id ?? null);
+    setSummary(true);
+  };
   const gear = useLiveQuery(() => db.gear.toArray(), [], [] as Gear[]);
   const addExercise = async (name: string, search?: string) => {
     const ex = newExercise(name, search);
@@ -80,6 +88,16 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
           </button>
         </span>
       </header>
+      {template && started && !ended && now - lastActivity > STALE_MS && (
+        <div className="stale-hint" role="status">
+          <p>
+            <strong>Noch am Trainieren?</strong> Seit {Math.round((now - lastActivity) / 60000)} Min. kein Satz.
+          </p>
+          <button className="secondary" onClick={endAtLast}>
+            Beim letzten Satz beenden
+          </button>
+        </div>
+      )}
       {template && started && !ended && (
         <div className="live-bar" role="status" aria-label="Laufendes Training">
           <div className="live-stats">

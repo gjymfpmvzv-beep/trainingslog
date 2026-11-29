@@ -1067,3 +1067,13 @@ button.choice { justify-content: stretch; align-content: center; }
 .summary-hero { background: var(--soft); border: 0; }
 .sheet-body .exercise-img, .sheet-body .flip-stage, .sheet-body .motion-stage { border: 0; }
 .sheet-body h3 { font-size: var(--fs-l); font-weight: 600; }
+
+/* ===== Simulation, Paket 1: Bedienung ===== */
+.field-label { font-size: var(--fs-s); color: var(--muted); margin: var(--s3) 0 var(--s1); }
+.segmented button { min-height: 36px; }
+.stale-hint { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; background: color-mix(in srgb, var(--warn) 14%, var(--card)); border-radius: var(--radius); padding: var(--s3) var(--s4); margin-bottom: var(--s3); }
+.stale-hint p { margin: 0; flex: 1 1 180px; font-size: 15px; }
+.live-stats { grid-template-columns: repeat(3, auto); justify-content: start; gap: 2px 16px; }
+.live-stats b { font-size: var(--fs-m); }
+.page-head.row-between { flex-wrap: wrap; row-gap: var(--s2); }
+.page-head.row-between .head-actions { margin-left: auto; }

@@ -7,6 +7,7 @@ import { WEEKDAY_NAMES } from './reminders';
 import { DEFAULT_DAYS, nextMonday, scheduleFor, suggestTargets, type SetupInput } from './setup';
 import type { Goal, Settings, WorkoutTemplate } from './types';
 import { Card, Stat, fmt } from './components';
+import { INTRO_VERSION } from './Intro';
 
 const GOALS: [Goal, string, string][] = [
   ['gain', 'Muskeln aufbauen', 'Leichter Überschuss, 0,1–0,3 kg pro Woche'],
@@ -46,7 +47,7 @@ export function Onboarding({ settings, onDone }: { settings: Settings; onDone: (
   const targets = weightOk ? suggestTargets({ ...input, weight }, today) : null;
 
   const skip = async () => {
-    await saveSettings({ onboarded: true });
+    await saveSettings({ onboarded: true, introSeen: INTRO_VERSION });
     onDone();
   };
 
@@ -63,6 +64,7 @@ export function Onboarding({ settings, onDone }: { settings: Settings; onDone: (
       schedule: scheduleFor(days, templates.map((t) => t.id)),
       blockStart,
       onboarded: true,
+      introSeen: INTRO_VERSION,
     });
     const cur = await db.body.get(today);
     await db.body.put({ date: today, weight, measures: cur?.measures ?? {} });

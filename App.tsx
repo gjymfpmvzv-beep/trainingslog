@@ -59,6 +59,13 @@ export default function App() {
     else root.dataset.theme = settings.theme;
   }, [settings.theme]);
 
+  // Textgröße: vergrößert die ganze Oberfläche gleichmäßig (Web-Apps folgen der iOS-Textgröße nicht).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.textScale && settings.textScale !== 1) root.style.setProperty('zoom', String(settings.textScale));
+    else root.style.removeProperty('zoom');
+  }, [settings.textScale]);
+
   const go = (id: TabId) => {
     history.replaceState(null, '', `#${id}`);
     setTab(id);

@@ -177,6 +177,14 @@ export function SettingsScreen({
             </button>
           ))}
         </div>
+        <p className="field-label">Textgröße</p>
+        <div className="segmented" role="radiogroup" aria-label="Textgröße">
+          {([1, 1.12, 1.25] as const).map((z) => (
+            <button key={z} role="radio" aria-checked={(settings.textScale ?? 1) === z} onClick={() => saveSettings({ textScale: z })}>
+              {{ 1: 'Normal', 1.12: 'Groß', 1.25: 'Sehr groß' }[z]}
+            </button>
+          ))}
+        </div>
       </Card>
 
       <Card title="Daten" icon="shield">

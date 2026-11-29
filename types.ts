@@ -289,6 +289,12 @@ export interface Settings {
   waterGoal: number;
   /** Fastenplan in Stunden (z. B. 16 für 16:8). */
   fastHours: number;
+  /** Textgröße der ganzen App (1 = normal). */
+  textScale: number;
+  /** Ernährungsform: steuert Rezeptfilter und Vorschläge. */
+  diet: 'alles' | 'vegetarisch' | 'vegan';
+  /** Welche Bereiche die App zeigt. */
+  focus: 'beides' | 'training' | 'ernaehrung';
 }
 
 /** Eigenes Foto zu einem Rezept aus der Sammlung. */
@@ -377,6 +383,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showRir: false,
   waterGoal: 2500,
   fastHours: 16,
+  textScale: 1,
+  diet: 'alles',
+  focus: 'beides',
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */
