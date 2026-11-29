@@ -87,7 +87,7 @@ export function StepsCard({ settings }: { settings: Settings }) {
         <a className="button" href={shortcutUrl(STEPS_SHORTCUT, today)}>
           1. Schritte aus Health holen
         </a>
-        <button className="primary" onClick={paste}>
+        <button className="secondary" onClick={paste}>
           2. Hier einfügen
         </button>
       </div>

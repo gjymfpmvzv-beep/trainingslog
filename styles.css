@@ -963,3 +963,23 @@ button.check.on { background: var(--ok); color: var(--on-color); }
 .thumb-wrap { position: relative; flex: none; }
 .thumb-done { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--ok); color: var(--on-color); display: grid; place-items: center; border: 2px solid var(--card); }
 .thumb-done .icon { stroke-width: 3; }
+
+/* ===== Bereich 1 (Heute) und überall: Kennzahlen als Listenzeilen ===== */
+.card .stats:not(.recipe-stats) { display: block; }
+.card .stats:not(.recipe-stats) .stat { flex-direction: row; justify-content: space-between; align-items: baseline; gap: var(--s3); background: transparent; border-radius: 0; padding: 11px 0; border-bottom: 0.5px solid var(--line); }
+.card .stats:not(.recipe-stats) .stat:last-child { border-bottom: 0; padding-bottom: 2px; }
+.card .stats:not(.recipe-stats) .stat .muted { font-size: var(--fs-m); color: var(--ink); }
+.card .stats:not(.recipe-stats) .stat strong { font-size: var(--fs-m); font-weight: 600; text-align: right; color: var(--ink); }
+.card .stats:not(.recipe-stats) .stat > :not(.muted):not(strong) { flex-basis: 100%; }
+.card .stats:not(.recipe-stats) .stat:has(> :nth-child(3)) { flex-wrap: wrap; }
+/* Links neutral, Rot bleibt der Hauptaktion */
+button.link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+/* Tabellen in Gruppen: ruhige Zeilen, Datum ohne Umbruch */
+.card table td, .card table th { border-bottom: 0.5px solid var(--line); padding: 10px 4px; }
+.card table tr:last-child td { border-bottom: 0; }
+.card table td:first-child { white-space: nowrap; }
+.card table { font-size: 15px; }
+.card table .num { white-space: normal; }
+.steps-chart .bar { fill: color-mix(in srgb, var(--muted) 35%, var(--card)); }
+.meter-track i { background: var(--ink); }
+.meter-track i.done { background: var(--ok); }
