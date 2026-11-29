@@ -75,6 +75,8 @@ MIT
 
 Der Rezeptkatalog mit Fotos stammt von [TheMealDB](https://www.themealdb.com) (kostenloser Zugang für private Projekte, Quelle wird in der App genannt). Titel, Zutaten und Schritte sind ins Deutsche übersetzt; Nährwerte sind aus den Zutaten mit [USDA FoodData Central](https://fdc.nal.usda.gov) (gemeinfrei) berechnet. Die Fotos werden direkt von TheMealDB geladen und nicht in diesem Repo gespeichert.
 
+Bewegungsschleifen der Übungen (Ordner `uebungen/`) stammen aus freien Videos von [Pexels](https://www.pexels.com/license/) (kommerzielle Nutzung und Bearbeitung erlaubt), freigestellt mit [rembg](https://github.com/danielgatis/rembg) (MIT). Liegestütz: Video von Ketut Subiyanto.
+
 Lebensmittel und Barcodes kommen aus [Open Food Facts](https://world.openfoodfacts.org) und stehen unter der [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). Die Werte werden von Freiwilligen gepflegt und können fehlerhaft sein. Der Barcode-Scanner nutzt [barcode-detector](https://github.com/Sec-ant/barcode-detector) (MIT, ZXing-C++ als WebAssembly).
 
 ## KI-Kamera

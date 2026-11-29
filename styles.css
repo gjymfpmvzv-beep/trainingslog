@@ -807,3 +807,7 @@ details.lab > summary { font-weight: 600; color: var(--muted); padding: var(--s2
 .ing-list .check-row { grid-template-columns: auto 1fr; }
 .ing-text { display: flex; flex-direction: column; gap: 2px; }
 .ing-list .check-row > .ing-text { text-align: left; max-width: none; align-items: flex-start; }
+.motion .segmented { margin: 8px 0; }
+.motion-stage { background: #f3f3f1; }
+.motion-stage img { opacity: 1; }
+.flip-controls.one { grid-template-columns: 1fr; }

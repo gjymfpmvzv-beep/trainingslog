@@ -32,6 +32,7 @@ jobs:
           for f in *.png *.svg rezepte-*.json; do
             [ -e "$f" ] && mv "$f" public/
           done
+          [ -d uebungen ] && mv uebungen public/
           echo "src:" && ls src && echo "public:" && ls public
 
       - uses: actions/setup-node@v4
