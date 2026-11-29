@@ -126,12 +126,14 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
       <FastCard settings={settings} />
       <DetailsCard meals={meals} />
 
-      <button className="secondary block" onClick={() => setSheet('recipes')}>
-        <Icon name="food" size={18} /> Rezepte, Wochenplan und Einkauf
-      </button>
-      <button className="secondary block" onClick={() => setSheet('stats')}>
-        <Icon name="chart" size={18} /> Auswertung: Woche und Monat
-      </button>
+      <nav className="card list-links" aria-label="Mehr zur Ernährung">
+        <button onClick={() => setSheet('recipes')}>
+          <Icon name="food" size={20} /> <span>Rezepte, Wochenplan und Einkauf</span> <Icon name="chevron" size={18} />
+        </button>
+        <button onClick={() => setSheet('stats')}>
+          <Icon name="chart" size={20} /> <span>Auswertung: Woche und Monat</span> <Icon name="chevron" size={18} />
+        </button>
+      </nav>
       <p className="muted small attribution">{OFF_ATTRIBUTION}</p>
 
       {sheet && typeof sheet === 'object' && 'add' in sheet && (
