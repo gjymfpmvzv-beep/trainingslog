@@ -1007,3 +1007,17 @@ button.link { color: var(--ink); text-decoration: underline; text-decoration-col
 .bars-chart .bar.over { fill: var(--warn); opacity: 0.85; }
 .split .f, .legend .f { background: var(--water); }
 .details-card summary { font-weight: 600; }
+
+/* ===== Bereich 3 (Rezepte) und überall: iOS-Segmente, Chips in Fenstern ===== */
+.segmented { gap: 2px; padding: 2px; background: color-mix(in srgb, var(--muted) 16%, transparent); border-radius: 9px; }
+.segmented button { background: transparent; border: 0; border-radius: 7px; min-height: 34px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.segmented [aria-checked='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px var(--sheet-shadow); }
+:root[data-theme='dark'] .segmented [aria-checked='true'], .segmented [aria-checked='true'] { background: light-dark(var(--card), #636366); }
+.segmented.five { grid-template-columns: repeat(5, 1fr); overflow: visible; }
+.segmented.five button { font-size: 13px; padding: 0 2px; }
+.fb-row .segmented button { min-height: 40px; }
+.sheet-body .chip { background: var(--soft); }
+.sheet-body .chip[aria-pressed='true'] { background: var(--ink); color: var(--card); }
+.photo-grid button { border: 0; background: var(--soft); border-radius: var(--radius); }
+.sheet-body .photo-grid button { background: var(--soft); }
+.photo-grid strong { font-weight: 600; }
