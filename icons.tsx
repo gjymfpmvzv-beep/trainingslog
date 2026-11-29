@@ -26,9 +26,11 @@ const P: Record<IconName, El[]> = {
   chevron: [["path", {"d": "m9 18 6-6-6-6"}]],  // lucide: chevron-right
   flag: [["path", {"d": "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"}]],  // lucide: flag
   bell: [["path", {"d": "M10.268 21a2 2 0 0 0 3.464 0"}], ["path", {"d": "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"}]],  // lucide: bell
+  more: [["circle", {"cx": "12", "cy": "12", "r": "1"}], ["circle", {"cx": "19", "cy": "12", "r": "1"}], ["circle", {"cx": "5", "cy": "12", "r": "1"}]],  // lucide: ellipsis
+  x: [["path", {"d": "M18 6 6 18"}], ["path", {"d": "m6 6 12 12"}]],  // lucide: x
 };
 
-export type IconName = 'home' | 'dumbbell' | 'food' | 'chart' | 'user' | 'compass' | 'edit' | 'play' | 'check' | 'steps' | 'scale' | 'calendar' | 'heart' | 'shield' | 'clock' | 'trophy' | 'plus' | 'list' | 'gear' | 'chevron' | 'flag' | 'bell';
+export type IconName = 'home' | 'dumbbell' | 'food' | 'chart' | 'user' | 'compass' | 'edit' | 'play' | 'check' | 'steps' | 'scale' | 'calendar' | 'heart' | 'shield' | 'clock' | 'trophy' | 'plus' | 'list' | 'gear' | 'chevron' | 'flag' | 'bell' | 'x' | 'more';
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   return (

@@ -14,6 +14,29 @@ import type { Gear, Settings, WorkoutSet } from './types';
 import { resizeImage } from './RecipeSheets';
 import { platesPerSide } from './workout';
 
+/** Kleines Übungsbild wie in Trainings-Apps: erstes Foto aus free-exercise-db, sonst Anfangsbuchstabe. */
+export function ExerciseThumb({ query, name }: { query: string; name: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadLibrary()
+      .then((all) => {
+        const hit = searchLibrary(all, query, 1)[0];
+        if (alive && hit?.images[0]) setSrc(imageUrl(hit.images[0]));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [query]);
+  return (
+    <span className="ex-thumb" aria-hidden="true">
+      {src && !failed ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} /> : <b>{name.charAt(0)}</b>}
+    </span>
+  );
+}
+
 type LoadState = { status: 'loading' } | { status: 'ok'; items: LibraryExercise[] } | { status: 'error' };
 
 function useLibrary(): LoadState {

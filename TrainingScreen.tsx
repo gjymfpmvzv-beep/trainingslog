@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { db, patchDay } from './db';
 import { estimate1RM, isBarbell, lastSession, phaseFor, progressionHint, todayTarget, warmupSets, weekNumber, weightStep } from './calc';
 import { FEEDBACK_QUESTIONS, MUSCLE_LABELS, distributeSets, isLastOfMuscle, mesoOf, muscleFor, setAdjustments, setDelta } from './feedback';
-import { formatDay, fromISO, todayISO } from './dates';
-import { ExercisePicker, PlateSheet, TechniqueSheet } from './ExerciseSheets';
+import { formatDay, todayISO } from './dates';
+import { ExercisePicker, ExerciseThumb, PlateSheet, TechniqueSheet } from './ExerciseSheets';
 import { Modal } from './Modal';
 import { FormCheck, movementFor } from './CameraTools';
 import { restTimer } from './restTimer';
@@ -18,7 +18,6 @@ import { HealthWorkoutButton } from './Steps';
 import { BlockAction } from './TodayScreen';
 import { SessionSummary, useNow, useWakeLock, formatDuration } from './SessionSummary';
 
-const formatShort = (d: string) => fromISO(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
 
 const RIR_OPTIONS = ['', '0', '1', '2', '3', '4'];
 
@@ -89,7 +88,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
         {template && (
           <div className="session-bar">
             {!started && (
-              <button className="hero-btn" onClick={startSession}>
+              <button className="hero-btn go" onClick={startSession}>
                 <Icon name="play" size={18} /> Training starten
               </button>
             )}
@@ -271,6 +270,11 @@ function ExerciseCard({
     const ref = last?.sets[i] ?? last?.sets[last.sets.length - 1];
     return { w: ref ? String(ref.weight) : '', r: ref ? String(ref.reps) : '' };
   };
+  const prevLabel = (i: number) => {
+    const p = last?.sets[i];
+    if (!p) return '–';
+    return p.weight > 0 ? `${fmt(p.weight, p.weight % 1 ? 1 : 0)} × ${p.reps}` : `${p.reps}`;
+  };
   const [more, setMore] = useState(false);
   const [warmDone, setWarmDone] = useState<number[]>([]);
   const rirCls = (c: string) => (settings.showRir ? c : `${c} no-rir`);
@@ -361,11 +365,12 @@ function ExerciseCard({
   return (
     <section className={superset ? 'card exercise superset' : 'card exercise'}>
       {superset && <p className="ss-label">Supersatz {superset.label}{superset.next ? ` · danach ${superset.next}` : ' · jetzt Pause'}</p>}
-      <div className="row-between">
-        <div>
+      <div className="ex-head">
+        <ExerciseThumb query={ex.search ?? ex.name} name={ex.name} />
+        <div className="ex-title">
           <h2 className="exercise-name">
             <button className="name-link" onClick={() => setSheet('technique')} aria-label={`${ex.name}: Übungsseite öffnen`}>
-              {ex.name} <span aria-hidden="true">›</span>
+              {ex.name}
             </button>
           </h2>
           <p className="muted">
@@ -373,6 +378,24 @@ function ExerciseCard({
             {swapped && ` · statt ${original.name}`}
             {isExtra && ' · nur heute'}
           </p>
+        </div>
+        <button className="icon ex-menu" aria-expanded={more} aria-label="Weitere Aktionen" onClick={() => setMore((m) => !m)}>
+          <Icon name="more" size={20} />
+        </button>
+      </div>
+      {more && (
+        <div className="tool-row more">
+          <button onClick={() => setSheet('swap')}>Tauschen</button>
+          {swapped && <button onClick={undoSwap}>Original</button>}
+          <button onClick={() => setSheet('technique')}>Anleitung</button>
+          <button onClick={() => setSheet('plates')}>Scheiben</button>
+          <button onClick={() => setSheet('form')}>Form-Check</button>
+          <button onClick={() => setShowNote((v) => !v)}>Notiz</button>
+          {isExtra && logged.length === 0 && <button onClick={removeExtra}>Entfernen</button>}
+        </div>
+      )}
+      {(gear || targetSets !== plannedSets) && (
+        <div className="ex-badges">
           {gear && (
             <p className="gear-badge">
               {gear.photo && <img src={gear.photo} alt="" />}
@@ -386,18 +409,15 @@ function ExerciseCard({
             </p>
           )}
         </div>
-      </div>
+      )}
       {ex.note && <p className="muted">{ex.note}</p>}
       {target && last ? (
-        <div className={target.up ? 'target up' : 'target'}>
-          <span className="target-label">Heute versuchen{target.up ? ' · Gewicht hoch ↑' : ''}</span>
+        <p className={target.up ? 'ex-target up' : 'ex-target'}>
+          <span className="target-label">Heute versuchen{target.up ? ' · Gewicht hoch ↑' : ''}</span>{' '}
           <strong className="target-value">
             {target.weight > 0 ? `${fmt(target.weight, target.weight % 1 ? 1 : 0)} kg × ${target.reps}` : `${target.reps} Wdh.`}
           </strong>
-          <span className="target-last">
-            Letztes Mal ({formatShort(last.date)}): {last.sets.map((s) => (s.weight > 0 ? `${fmt(s.weight, s.weight % 1 ? 1 : 0)}×${s.reps}` : `${s.reps}`)).join(' · ')}
-          </span>
-        </div>
+        </p>
       ) : (
         <p className="hint">
           {ex.bodyweight
@@ -421,6 +441,7 @@ function ExerciseCard({
       <div className="set-table" role="table" aria-label={`Sätze ${ex.name}`}>
         <div className={rirCls('set-row set-head')} role="row">
           <span>Satz</span>
+          <span>Vorher</span>
           <span>kg</span>
           <span>Wdh.</span>
           {settings.showRir && <span>RIR</span>}
@@ -431,7 +452,8 @@ function ExerciseCard({
           if (s) {
             return (
               <div className={rirCls('set-row done')} role="row" key={`l${s.id}`}>
-                <span>{i + 1}</span>
+                <span className="set-no">{i + 1}</span>
+                <span className="prev">{prevLabel(i)}</span>
                 <span>{fmt(s.weight, Number.isInteger(s.weight) ? 0 : Number.isInteger(s.weight * 10) ? 1 : 2)}</span>
                 <span>{s.reps}</span>
                 {settings.showRir && <span>{s.rir ?? '–'}</span>}
@@ -445,11 +467,12 @@ function ExerciseCard({
           const ph = placeholder(i);
           return (
             <div className={rirCls('set-row')} role="row" key={`d${i}`}>
-              <span>{i + 1}</span>
+              <span className="set-no">{i + 1}</span>
+              <span className="prev">{prevLabel(i)}</span>
               <input
                 aria-label={`Satz ${i + 1} Gewicht`}
                 inputMode="decimal"
-                placeholder={ph.w}
+                placeholder={ph.w.replace('.', ',')}
                 value={d.w}
                 onChange={(e) => setDraft(i, { w: e.target.value })}
               />
@@ -477,23 +500,9 @@ function ExerciseCard({
         })}
       </div>
 
-      <div className="tool-row">
-        <button onClick={() => setExtra((x) => x + 1)}>+ Satz</button>
-        <button onClick={() => setSheet('swap')}>Tauschen</button>
-        {swapped && <button onClick={undoSwap}>Original</button>}
-        <button aria-expanded={more} aria-label="Weitere Aktionen" onClick={() => setMore((m) => !m)}>
-          ⋯
-        </button>
-      </div>
-      {more && (
-        <div className="tool-row more">
-          <button onClick={() => setSheet('technique')}>Anleitung</button>
-          <button onClick={() => setSheet('plates')}>Scheiben</button>
-          <button onClick={() => setSheet('form')}>Form-Check</button>
-          <button onClick={() => setShowNote((v) => !v)}>Notiz</button>
-          {isExtra && logged.length === 0 && <button onClick={removeExtra}>Entfernen</button>}
-        </div>
-      )}
+      <button className="add-set" onClick={() => setExtra((x) => x + 1)}>
+        + Satz
+      </button>
 
       {(showNote || note) && (
         <label>
