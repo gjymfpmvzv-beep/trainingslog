@@ -43,7 +43,8 @@ export function NutritionScreen({ settings }: { settings: Settings }) {
   return (
     <>
       <header className="page-head">
-        <div className="row-between">
+        <h1 className="page-title">Ernährung</h1>
+        <div className="day-nav">
           <button className="icon" aria-label="Vorheriger Tag" onClick={() => setDate(addDays(date, -1))}>
             ‹
           </button>

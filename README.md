@@ -77,6 +77,8 @@ Der Rezeptkatalog mit Fotos stammt von [TheMealDB](https://www.themealdb.com) (k
 
 Bewegungsschleifen der Übungen (Ordner `uebungen/`) stammen aus freien Videos von [Pexels](https://www.pexels.com/license/) (kommerzielle Nutzung und Bearbeitung erlaubt), freigestellt mit [rembg](https://github.com/danielgatis/rembg) (MIT). Liegestütz: Video von Ketut Subiyanto.
 
+Icons stammen von [Lucide](https://lucide.dev) (ISC-Lizenz, Lizenztext in `LICENSE-lucide.txt`).
+
 Lebensmittel und Barcodes kommen aus [Open Food Facts](https://world.openfoodfacts.org) und stehen unter der [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). Die Werte werden von Freiwilligen gepflegt und können fehlerhaft sein. Der Barcode-Scanner nutzt [barcode-detector](https://github.com/Sec-ant/barcode-detector) (MIT, ZXing-C++ als WebAssembly).
 
 ## KI-Kamera
