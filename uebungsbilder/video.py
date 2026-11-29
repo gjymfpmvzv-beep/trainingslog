@@ -3,6 +3,8 @@ Ausgabe: out/<id>/f_###.png (freigestellt, 480 px hoch) + out/<id>/sheet.jpg (Ü
 import glob, os, subprocess, sys, urllib.request
 from PIL import Image
 from rembg import new_session, remove
+import imageio_ffmpeg
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 session = new_session(os.environ.get('MODEL', 'isnet-general-use'))
 UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'}
@@ -19,7 +21,7 @@ for line in open(sys.argv[1]):
         open(src, 'wb').write(urllib.request.urlopen(req, timeout=120).read())
     except Exception as e:
         print('FEHLT', vid, e); open(f'{d}/fehler.txt', 'w').write(str(e)); continue
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-t', '20', '-i', src, '-vf', 'fps=8,scale=-2:480', f'/tmp/{vid}_%03d.jpg'], check=True)
+    subprocess.run([FFMPEG, '-loglevel', 'error', '-y', '-t', '20', '-i', src, '-vf', 'fps=8,scale=-2:480', f'/tmp/{vid}_%03d.jpg'], check=True)
     frames = sorted(glob.glob(f'/tmp/{vid}_*.jpg'))
     thumbs = []
     for k, f in enumerate(frames):

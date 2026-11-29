@@ -24,7 +24,7 @@ jobs:
         if: ${{ inputs.mode == 'bauen' }}
         run: |
           pip install -q "rembg[cpu]" pillow
-          sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q imageio-ffmpeg
           python uebungsbilder/video.py uebungsbilder/clips.txt
           cd out && git init -q -b tmp-uebungsbilder
           git -c user.name=bot -c user.email=bot@users.noreply.github.com add -A
