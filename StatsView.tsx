@@ -275,7 +275,7 @@ function MonthReport({
                   .map((e) => (
                   <li key={e.exercise}>
                     <button onClick={() => onExercise(e.exercise)}>
-                      <span>🏆 {e.exercise}</span>
+                      <span>{e.exercise}</span>
                       <span className="muted small">
                         {kg(e.weight)} × {e.reps} · ca. 1RM {kg(e.e1rm)} · {shortDate(e.date)}
                       </span>

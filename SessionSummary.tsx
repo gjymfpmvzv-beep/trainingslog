@@ -10,6 +10,7 @@ import { muscleLookup, recordEvents } from './stats';
 import { estimate1RM, lastSession } from './calc';
 import { HealthWorkoutButton } from './Steps';
 import type { DayInfo, WorkoutSet, WorkoutTemplate } from './types';
+import { Icon } from './icons';
 
 /** Aktuelle Zeit, jede Sekunde neu (nur wenn aktiv). */
 export function useNow(active: boolean): number {
@@ -113,7 +114,9 @@ export function SessionSummary({
   return (
     <Modal title="Training abgeschlossen" onClose={onClose}>
       <div className="summary-hero">
-        <span aria-hidden="true">🏁</span>
+        <span className="summary-icon" aria-hidden="true">
+          <Icon name="trophy" size={22} />
+        </span>
         <p>
           {prs.length ? `Stark – ${prs.length} ${prs.length === 1 ? 'neue Bestleistung' : 'neue Bestleistungen'}!` : 'Gut gemacht. Jedes Training zählt.'}
         </p>
@@ -136,7 +139,7 @@ export function SessionSummary({
       )}
       {prs.length > 0 && (
         <>
-          <h3>🏆 Bestleistungen</h3>
+          <h3>Bestleistungen</h3>
           <ul className="pick-list stacked">
             {prs.map((p, i) => (
               <li key={i}>

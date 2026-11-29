@@ -1061,3 +1061,9 @@ button.choice[aria-checked='true']::after { border: 6px solid var(--ink); }
 .onboarding .segmented { margin-bottom: var(--s3); }
 .ob-nav { margin-top: var(--s4); }
 button.choice { justify-content: stretch; align-content: center; }
+
+/* ===== Bereich 8 (Fenster) ===== */
+.summary-icon { width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--ok) 16%, var(--card)); color: var(--ok); display: grid; place-items: center; flex: none; }
+.summary-hero { background: var(--soft); border: 0; }
+.sheet-body .exercise-img, .sheet-body .flip-stage, .sheet-body .motion-stage { border: 0; }
+.sheet-body h3 { font-size: var(--fs-l); font-weight: 600; }
