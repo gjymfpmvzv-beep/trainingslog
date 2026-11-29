@@ -1032,3 +1032,12 @@ button.link { color: var(--ink); text-decoration: underline; text-decoration-col
 .top-stats .stat { background: transparent; padding: var(--s2) 0; }
 .card .scroll table td, .card .scroll table th { padding: 7px 4px; font-size: 14px; }
 .records li, ul.records li { border-bottom: 0.5px solid var(--line); }
+
+/* ===== Bereich 5 (Profil): eine rote Hauptaktion, ruhige Einstellungen ===== */
+.settings button.primary, .settings label.button.primary-label { background: var(--soft); color: var(--ink); }
+.settings > .card:first-of-type button.primary { background: var(--accent); color: var(--on-color); }
+.settings .card-head + .muted, .settings .card > .muted { font-size: var(--fs-s); }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--ok); }
+a:not(.button) { color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.switch-row { padding: 10px 0; border-bottom: 0.5px solid var(--line); margin: 0; }
+.switch-row:last-of-type { border-bottom: 0; }

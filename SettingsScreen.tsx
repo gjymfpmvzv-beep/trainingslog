@@ -87,7 +87,7 @@ export function SettingsScreen({
   const sumKcal = kcalFromMacros(form.protein || 0, form.carbs || 0, form.fat || 0);
 
   return (
-    <>
+    <div className="settings">
       <header className="page-head">
         <h1 className="page-title">Profil</h1>
       </header>
@@ -244,7 +244,7 @@ export function SettingsScreen({
           </button>
         )}
       </Card>
-    </>
+    </div>
   );
 }
 
