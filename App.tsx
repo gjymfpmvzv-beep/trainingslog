@@ -15,6 +15,7 @@ import { TodayScreen } from './TodayScreen';
 import { INTRO_VERSION, Intro } from './Intro';
 import { Icon, type IconName } from './icons';
 import { formatSeconds } from './workout';
+import { setDayStartHour } from './dates';
 
 const TABS = [
   { id: 'heute', label: 'Heute', icon: 'home' },
@@ -58,6 +59,9 @@ export default function App() {
     if (settings.theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = settings.theme;
   }, [settings.theme]);
+
+  // Tagesgrenze für Schicht- und Nachtarbeit (muss vor dem Rendern der Bildschirme gelten).
+  setDayStartHour(settings.dayStart ?? 0);
 
   // Textgröße: vergrößert die ganze Oberfläche gleichmäßig (Web-Apps folgen der iOS-Textgröße nicht).
   useEffect(() => {

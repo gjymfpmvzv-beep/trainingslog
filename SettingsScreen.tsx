@@ -194,6 +194,16 @@ export function SettingsScreen({
           ))}
         </div>
         <p className="muted small">Vegetarisch setzt den Rezeptfilter automatisch. Ausgeblendete Bereiche behalten alle Daten.</p>
+        <label>
+          Neuer Tag beginnt um
+          <select value={settings.dayStart ?? 0} onChange={(e) => saveSettings({ dayStart: Number(e.target.value) })}>
+            {[0, 1, 2, 3, 4, 5].map((h) => (
+              <option key={h} value={h}>
+                {h === 0 ? '0 Uhr (Mitternacht)' : `${h} Uhr (für Nacht- und Schichtarbeit)`}
+              </option>
+            ))}
+          </select>
+        </label>
         <p className="field-label">Textgröße</p>
         <div className="segmented" role="radiogroup" aria-label="Textgröße">
           {([1, 1.12, 1.25] as const).map((z) => (

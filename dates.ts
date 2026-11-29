@@ -3,7 +3,13 @@ import type { ISODate } from './types';
 export const toISO = (d: Date): ISODate =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export const todayISO = (): ISODate => toISO(new Date());
+/** Stunde, ab der ein neuer Tag zählt (0 = Mitternacht; für Schicht- und Nachtarbeit bis 5 Uhr). */
+let dayStartHour = 0;
+export const setDayStartHour = (h: number) => {
+  dayStartHour = Number.isFinite(h) ? Math.min(5, Math.max(0, Math.round(h))) : 0;
+};
+/** Heutiges Datum; vor der Tagesgrenze zählt noch der Vortag. */
+export const todayISO = (now: Date = new Date()): ISODate => toISO(new Date(now.getTime() - dayStartHour * 3600 * 1000));
 
 /** Mittags anlegen, damit Zeitumstellungen das Datum nicht verschieben. */
 export const fromISO = (iso: ISODate): Date => {

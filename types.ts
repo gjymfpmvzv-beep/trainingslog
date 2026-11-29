@@ -295,6 +295,8 @@ export interface Settings {
   diet: 'alles' | 'vegetarisch';
   /** Welche Bereiche die App zeigt. */
   focus: 'beides' | 'training' | 'ernaehrung';
+  /** Ab dieser Stunde beginnt ein neuer Tag (0–5). */
+  dayStart: number;
 }
 
 /** Eigenes Foto zu einem Rezept aus der Sammlung. */
@@ -386,6 +388,7 @@ export const DEFAULT_SETTINGS: Settings = {
   textScale: 1,
   diet: 'alles',
   focus: 'beides',
+  dayStart: 0,
 };
 
 /** Ergebnis eines Imports, bevor es in die Datenbank geschrieben wird. */
