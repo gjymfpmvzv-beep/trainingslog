@@ -27,10 +27,12 @@ const P: Record<IconName, El[]> = {
   flag: [["path", {"d": "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"}]],  // lucide: flag
   bell: [["path", {"d": "M10.268 21a2 2 0 0 0 3.464 0"}], ["path", {"d": "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"}]],  // lucide: bell
   more: [["circle", {"cx": "12", "cy": "12", "r": "1"}], ["circle", {"cx": "19", "cy": "12", "r": "1"}], ["circle", {"cx": "5", "cy": "12", "r": "1"}]],  // lucide: ellipsis
+  barcode: [["path", {"d": "M3 7V5a2 2 0 0 1 2-2h2"}], ["path", {"d": "M17 3h2a2 2 0 0 1 2 2v2"}], ["path", {"d": "M21 17v2a2 2 0 0 1-2 2h-2"}], ["path", {"d": "M7 21H5a2 2 0 0 1-2-2v-2"}], ["path", {"d": "M8 7v10"}], ["path", {"d": "M12 7v10"}], ["path", {"d": "M17 7v10"}]],  // lucide: scan-barcode
+  camera: [["path", {"d": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"}], ["circle", {"cx": "12", "cy": "13", "r": "3"}]],  // lucide: camera
   x: [["path", {"d": "M18 6 6 18"}], ["path", {"d": "m6 6 12 12"}]],  // lucide: x
 };
 
-export type IconName = 'home' | 'dumbbell' | 'food' | 'chart' | 'user' | 'compass' | 'edit' | 'play' | 'check' | 'steps' | 'scale' | 'calendar' | 'heart' | 'shield' | 'clock' | 'trophy' | 'plus' | 'list' | 'gear' | 'chevron' | 'flag' | 'bell' | 'x' | 'more';
+export type IconName = 'home' | 'dumbbell' | 'food' | 'chart' | 'user' | 'compass' | 'edit' | 'play' | 'check' | 'steps' | 'scale' | 'calendar' | 'heart' | 'shield' | 'clock' | 'trophy' | 'plus' | 'list' | 'gear' | 'chevron' | 'flag' | 'bell' | 'x' | 'more' | 'barcode' | 'camera';
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   return (

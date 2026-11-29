@@ -80,6 +80,27 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
           </button>
         </span>
       </header>
+      {template && started && !ended && (
+        <div className="live-bar" role="status" aria-label="Laufendes Training">
+          <div className="live-stats">
+            <span>
+              <small>Dauer</small>
+              <b>{formatDuration(now - started)}</b>
+            </span>
+            <span>
+              <small>Volumen</small>
+              <b>{fmt(volume(todaySets))} kg</b>
+            </span>
+            <span>
+              <small>Sätze</small>
+              <b>{todaySets.filter((s) => s.done).length}</b>
+            </span>
+          </div>
+          <button className="live-end" onClick={endSession}>
+            Beenden
+          </button>
+        </div>
+      )}
       <Card tone="hero">
         <p className="eyebrow">{phase.title}</p>
         <h2 className="hero-title">{template ? template.name : 'Ruhetag'}</h2>
@@ -366,7 +387,14 @@ function ExerciseCard({
     <section className={superset ? 'card exercise superset' : 'card exercise'}>
       {superset && <p className="ss-label">Supersatz {superset.label}{superset.next ? ` · danach ${superset.next}` : ' · jetzt Pause'}</p>}
       <div className="ex-head">
-        <ExerciseThumb query={ex.search ?? ex.name} name={ex.name} />
+        <span className="thumb-wrap">
+          <ExerciseThumb query={ex.search ?? ex.name} name={ex.name} />
+          {logged.length >= targetSets && targetSets > 0 && (
+            <i className="thumb-done" aria-label="Alle Sätze erledigt">
+              <Icon name="check" size={14} />
+            </i>
+          )}
+        </span>
         <div className="ex-title">
           <h2 className="exercise-name">
             <button className="name-link" onClick={() => setSheet('technique')} aria-label={`${ex.name}: Übungsseite öffnen`}>

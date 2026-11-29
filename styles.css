@@ -952,3 +952,14 @@ button.check.on { background: var(--ok); color: var(--on-color); }
 .card.superset { border-left: 3px solid var(--accent); }
 .warmup-chips .chip { background: var(--soft); }
 .timer-progress { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+/* Live-Leiste im laufenden Training */
+.live-bar { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; gap: var(--s3); margin: 0 calc(-1 * var(--s4)) var(--s3); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s4) var(--s2); background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 0.5px solid var(--line); }
+.live-stats { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+.live-stats span { display: grid; }
+.live-stats small { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.live-stats b { font-size: var(--fs-l); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.live-end { background: var(--accent); color: var(--on-color); min-height: 36px; padding: 0 14px; border-radius: 999px; }
+.thumb-wrap { position: relative; flex: none; }
+.thumb-done { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--ok); color: var(--on-color); display: grid; place-items: center; border: 2px solid var(--card); }
+.thumb-done .icon { stroke-width: 3; }

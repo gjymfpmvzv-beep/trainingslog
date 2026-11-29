@@ -253,11 +253,11 @@ export function AddFood({
 
       <div className="add-tiles">
         <button onClick={() => setView('scan')}>
-          <Icon name="list" size={22} />
+          <Icon name="barcode" size={22} />
           Barcode
         </button>
         <button onClick={() => setView('photo')}>
-          <Icon name="play" size={22} />
+          <Icon name="camera" size={22} />
           Foto
         </button>
         <button onClick={() => setView('recipes')}>

@@ -364,7 +364,7 @@ export function FormCheck({ initial = 'squat' }: { initial?: Movement }) {
   const info = MOVEMENTS[movement];
 
   return (
-    <Card title="Formanalyse" icon="play">
+    <Card title="Formanalyse" icon="camera">
       <div className="segmented" role="radiogroup" aria-label="Bewegung">
         {(Object.keys(MOVEMENTS) as Movement[]).map((m) => (
           <button key={m} role="radio" aria-checked={movement === m} onClick={() => setMovement(m)}>
