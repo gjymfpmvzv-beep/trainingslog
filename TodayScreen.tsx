@@ -71,6 +71,8 @@ export function TodayScreen({ settings, onTraining, onProfile }: { settings: Set
         <h1 className="page-title">Heute</h1>
       </header>
 
+      {settings.focus !== 'ernaehrung' && (
+        <>
       <Card tone="hero">
         <p className="eyebrow">{template ? phase.title : 'Erholung'}</p>
         <h2 className="hero-title">{template ? template.name : 'Ruhetag'}</h2>
@@ -116,6 +118,9 @@ export function TodayScreen({ settings, onTraining, onProfile }: { settings: Set
       <p className="tomorrow">
         <Icon name="calendar" size={16} /> Morgen: {tomorrowTpl ? `${tomorrowTpl.name} · ${tomorrowTpl.exercises.length} Übungen` : 'Ruhetag'}
       </p>
+
+        </>
+      )}
 
       {isMonday(today) && recap.trainings + recap.sets > 0 && <WeekRecapCard r={recap} hints={hints} planned={planned} />}
 
@@ -170,9 +175,11 @@ export function TodayScreen({ settings, onTraining, onProfile }: { settings: Set
 
       <StepsCard settings={settings} />
 
-      <div id="woche">
-        <WeekScreen settings={settings} />
-      </div>
+      {settings.focus !== 'training' && (
+        <div id="woche">
+          <WeekScreen settings={settings} />
+        </div>
+      )}
     </>
   );
 }

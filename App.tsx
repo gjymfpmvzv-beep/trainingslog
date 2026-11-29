@@ -102,8 +102,8 @@ export default function App() {
       {boot !== undefined && settings.introSeen !== INTRO_VERSION && <Intro />}
       <RestTimerBar />
       <Toast />
-      <nav className="tabbar" aria-label="Bereiche">
-        {TABS.map((t) => (
+      <nav className={settings.focus && settings.focus !== 'beides' ? 'tabbar four' : 'tabbar'} aria-label="Bereiche">
+        {TABS.filter((t) => !(settings.focus === 'training' && t.id === 'essen') && !(settings.focus === 'ernaehrung' && t.id === 'training')).map((t) => (
           <button
             key={t.id}
             aria-current={tab === t.id || (t.id === 'training' && (tab === 'plan' || tab === 'entdecken')) ? 'page' : undefined}

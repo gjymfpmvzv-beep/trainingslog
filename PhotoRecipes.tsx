@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
-import { db } from './db';
+import { db, getSettings } from './db';
 import { addDays, formatDay, todayISO } from './dates';
 import { Icon } from './icons';
 import { fmt } from './components';
@@ -56,6 +56,11 @@ export function PhotoCatalogView({ onLog, plan }: { onLog: (m: LogMeal) => Promi
   const cats = useMemo(() => (data ? [...new Set(data.recipes.map((r) => r.c))].sort((a, b) => a.localeCompare(b, 'de')) : []), [data]);
 
   useEffect(() => setLimit(30), [f, sort]);
+  // Ernährungsform aus dem Profil: vegetarisch filtert von Anfang an.
+  const diet = useLiveQuery(async () => (await getSettings()).diet, []);
+  useEffect(() => {
+    if (diet === 'vegetarisch') setF((x) => ({ ...x, veg: true }));
+  }, [diet]);
 
   if (error) return <p className="muted">{error}</p>;
   if (!data) return <p className="muted">Rezepte werden geladen …</p>;

@@ -292,7 +292,7 @@ export interface Settings {
   /** Textgröße der ganzen App (1 = normal). */
   textScale: number;
   /** Ernährungsform: steuert Rezeptfilter und Vorschläge. */
-  diet: 'alles' | 'vegetarisch' | 'vegan';
+  diet: 'alles' | 'vegetarisch';
   /** Welche Bereiche die App zeigt. */
   focus: 'beides' | 'training' | 'ernaehrung';
 }

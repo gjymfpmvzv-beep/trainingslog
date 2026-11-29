@@ -177,6 +177,23 @@ export function SettingsScreen({
             </button>
           ))}
         </div>
+        <p className="field-label">Bereiche</p>
+        <div className="segmented" role="radiogroup" aria-label="Bereiche">
+          {(['beides', 'training', 'ernaehrung'] as const).map((f) => (
+            <button key={f} role="radio" aria-checked={(settings.focus ?? 'beides') === f} onClick={() => saveSettings({ focus: f })}>
+              {{ beides: 'Beides', training: 'Nur Training', ernaehrung: 'Nur Essen' }[f]}
+            </button>
+          ))}
+        </div>
+        <p className="field-label">Ernährungsform</p>
+        <div className="segmented two" role="radiogroup" aria-label="Ernährungsform">
+          {(['alles', 'vegetarisch'] as const).map((d) => (
+            <button key={d} role="radio" aria-checked={(settings.diet ?? 'alles') === d} onClick={() => saveSettings({ diet: d })}>
+              {{ alles: 'Alles', vegetarisch: 'Vegetarisch' }[d]}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">Vegetarisch setzt den Rezeptfilter automatisch. Ausgeblendete Bereiche behalten alle Daten.</p>
         <p className="field-label">Textgröße</p>
         <div className="segmented" role="radiogroup" aria-label="Textgröße">
           {([1, 1.12, 1.25] as const).map((z) => (

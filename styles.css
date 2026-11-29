@@ -1077,3 +1077,4 @@ button.choice { justify-content: stretch; align-content: center; }
 .live-stats b { font-size: var(--fs-m); }
 .page-head.row-between { flex-wrap: wrap; row-gap: var(--s2); }
 .page-head.row-between .head-actions { margin-left: auto; }
+.tabbar.four { grid-template-columns: repeat(4, 1fr); }
