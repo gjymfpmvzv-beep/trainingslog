@@ -1,0 +1,3 @@
+Barbell_Squat
+Barbell_Bench_Press_-_Medium_Grip
+Bent_Over_Barbell_Row

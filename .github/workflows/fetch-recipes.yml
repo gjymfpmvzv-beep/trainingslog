@@ -1,0 +1,34 @@
+name: Übungsbilder vereinheitlichen (Probe)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'bauen oder aufraeumen'
+        default: 'bauen'
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ inputs.mode == 'bauen' }}
+      - uses: actions/setup-python@v5
+        if: ${{ inputs.mode == 'bauen' }}
+        with:
+          python-version: '3.11'
+      - name: Bilder verarbeiten
+        if: ${{ inputs.mode == 'bauen' }}
+        run: |
+          pip install -q "rembg[cpu]" pillow
+          python uebungsbilder/stil.py uebungsbilder/liste.txt
+          cd out && git init -q -b tmp-uebungsbilder
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm tmp
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp-uebungsbilder
+      - name: Aufräumen
+        if: ${{ inputs.mode == 'aufraeumen' }}
+        run: git init -q && git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" --delete tmp-uebungsbilder || true
