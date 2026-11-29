@@ -6,7 +6,6 @@ import { formatDay, todayISO } from './dates';
 import { BodyView } from './BodyView';
 import { CalendarView } from './CalendarView';
 import { LibraryView } from './LibraryView';
-import { BodyCheck, Deficits } from './CameraTools';
 import { RecordsList, StatsView } from './StatsView';
 import { TechniqueSheet } from './ExerciseSheets';
 import { MEASURE_KEYS, MEASURE_LABELS, type BodyEntry, type DayInfo, type Settings, type WorkoutSet, type WorkoutTemplate } from './types';
@@ -46,12 +45,6 @@ export function ProgressScreen({ settings }: { settings: Settings }) {
           <div id="koerper">
             <BodyView />
           </div>
-          <details className="lab">
-            <summary>KI-Kamera (experimentell)</summary>
-            <p className="muted small">Grobe Schätzungen aus Fotos. Ersetzt keine Messung mit Maßband und Waage.</p>
-            <BodyCheck />
-            <Deficits sets={sets} templates={templates} />
-          </details>
         </>
       )}
       {view === 'stats' && (

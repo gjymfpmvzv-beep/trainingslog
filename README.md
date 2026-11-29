@@ -75,7 +75,6 @@ MIT
 
 Der Rezeptkatalog mit Fotos stammt von [TheMealDB](https://www.themealdb.com) (kostenloser Zugang für private Projekte, Quelle wird in der App genannt). Titel, Zutaten und Schritte sind ins Deutsche übersetzt; Nährwerte sind aus den Zutaten mit [USDA FoodData Central](https://fdc.nal.usda.gov) (gemeinfrei) berechnet. Die Fotos werden direkt von TheMealDB geladen und nicht in diesem Repo gespeichert.
 
-Bewegungsschleifen der Übungen (Ordner `uebungen/`) stammen aus freien Videos von [Pexels](https://www.pexels.com/license/) (kommerzielle Nutzung und Bearbeitung erlaubt), freigestellt mit [rembg](https://github.com/danielgatis/rembg) (MIT). Liegestütz: Video von Ketut Subiyanto.
 
 Icons stammen von [Lucide](https://lucide.dev) (ISC-Lizenz, Lizenztext in `LICENSE-lucide.txt`).
 

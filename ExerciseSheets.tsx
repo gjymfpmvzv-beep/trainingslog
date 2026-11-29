@@ -1,7 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { db } from './db';
-import { MOTION, MOTION_LABELS, MOTION_STYLES, loadMotionStyle, motionSrc, saveMotionStyle, type MotionStyle } from './exerciseMotion';
 import { imageUrl, loadLibrary, muscleDe, searchLibrary, type LibraryExercise } from './exerciseLibrary';
 import { REGION_LABELS, targetsFor } from './anatomy';
 import { TargetFigure } from './BodyMap';
@@ -93,48 +92,6 @@ function Flipbook({ images, alt }: { images: string[]; alt: string }) {
   );
 }
 
-/** Bewegungsschleife (falls vorhanden) mit Stilwahl, sonst Start-/End-Foto. */
-function ExerciseVisual({ ex, alt }: { ex: LibraryExercise; alt: string }) {
-  const m = MOTION[ex.id];
-  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const [style, setStyle] = useState<MotionStyle>(loadMotionStyle);
-  const [paused, setPaused] = useState(Boolean(reduced));
-  if (!m) return <Flipbook key={ex.id} images={ex.images} alt={alt} />;
-  const pick = (s: MotionStyle) => {
-    setStyle(s);
-    saveMotionStyle(s);
-  };
-  return (
-    <div className="motion">
-      <div className="segmented" role="radiogroup" aria-label="Darstellung">
-        {MOTION_STYLES.map((s) => (
-          <button key={s} role="radio" aria-checked={style === s} onClick={() => pick(s)}>
-            {MOTION_LABELS[s]}
-          </button>
-        ))}
-      </div>
-      {style === 'foto' ? (
-        <Flipbook key={ex.id} images={ex.images} alt={alt} />
-      ) : (
-        <div className="flip">
-          <div className="flip-stage motion-stage">
-            <img src={motionSrc(import.meta.env.BASE_URL, m, style, paused)} alt={`${alt}: Bewegungsablauf`} />
-            <span className="flip-label">Neu</span>
-          </div>
-          <div className="flip-controls one">
-            <button aria-label={paused ? 'Abspielen' : 'Pause'} onClick={() => setPaused((p) => !p)}>
-              {paused ? '▶ Abspielen' : '❚❚ Standbild'}
-            </button>
-          </div>
-          <p className="muted small">
-            Video: {m.author} (Pexels-Lizenz), freigestellt. Welcher Stil gefällt dir? Deine Wahl gilt für alle Übungen.
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 type Tab = 'overview' | 'history' | 'howto';
 
 /**
@@ -175,7 +132,7 @@ export function TechniqueSheet({ name, search, libId, onClose }: { name: string;
         <>
           {lib.status === 'loading' && <p className="muted">Bilder werden geladen …</p>}
           {lib.status === 'error' && <p className="muted">Bilder nicht erreichbar. Beim ersten Mal braucht die App Internet, danach geht es offline.</p>}
-          {ex && <ExerciseVisual key={ex.id} ex={ex} alt={name} />}
+          {ex && <Flipbook key={ex.id} images={ex.images} alt={name} />}
           {guide?.imageNote && !picked && <p className="muted small">{guide.imageNote}</p>}
           <TargetFigure targets={targets} />
           <div className="target-list">
@@ -201,7 +158,7 @@ export function TechniqueSheet({ name, search, libId, onClose }: { name: string;
 
       {tab === 'howto' && (
         <>
-          {ex && <ExerciseVisual key={ex.id} ex={ex} alt={name} />}
+          {ex && <Flipbook key={ex.id} images={ex.images} alt={name} />}
           {guide ? (
             <div className="guide">
               <ol className="howto">
