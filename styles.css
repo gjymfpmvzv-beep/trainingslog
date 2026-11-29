@@ -1021,3 +1021,14 @@ button.link { color: var(--ink); text-decoration: underline; text-decoration-col
 .photo-grid button { border: 0; background: var(--soft); border-radius: var(--radius); }
 .sheet-body .photo-grid button { background: var(--soft); }
 .photo-grid strong { font-weight: 600; }
+
+/* ===== Bereich 4 (Fortschritt) ===== */
+.card .chip { background: var(--soft); }
+.card .chip[aria-pressed='true'] { background: var(--ink); color: var(--card); }
+.hint-list { gap: 0; }
+.hint-list li { background: transparent; border-radius: 0; padding: 11px 0; border-bottom: 0.5px solid var(--line); }
+.hint-list li:last-child { border-bottom: 0; }
+.top-stats { background: var(--card); border-radius: var(--radius); padding: var(--s2) var(--s4); gap: 0 var(--s4); margin-bottom: var(--s3); }
+.top-stats .stat { background: transparent; padding: var(--s2) 0; }
+.card .scroll table td, .card .scroll table th { padding: 7px 4px; font-size: 14px; }
+.records li, ul.records li { border-bottom: 0.5px solid var(--line); }
