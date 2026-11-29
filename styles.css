@@ -1041,3 +1041,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--ok); }
 a:not(.button) { color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
 .switch-row { padding: 10px 0; border-bottom: 0.5px solid var(--line); margin: 0; }
 .switch-row:last-of-type { border-bottom: 0; }
+
+/* ===== Bereich 6 (Plan, Entdecken) ===== */
+.program-tile, .equip-tile, button.program-tile { border: 0; }
+.program-list .program-tile, .program-tile { border-radius: var(--radius); }
+.unit-list li, .template-list li { border-bottom: 0.5px solid var(--line); }
+.program-card { border: 0; }
