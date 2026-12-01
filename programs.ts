@@ -130,6 +130,62 @@ export const PROGRAMS: Program[] = [
     days: fromTemplates(DEFAULT_TEMPLATES),
   },
   {
+    id: 'luecken',
+    name: 'Lücken schließen',
+    subtitle: 'Schultern, obere Brust, Rückenbreite, Beine',
+    level: 'intermediate',
+    goal: 'muscle',
+    equipment: 'gym',
+    perWeek: 4,
+    minutes: 60,
+    description:
+      'Ober- und Unterkörper im Wechsel, mit Schwerpunkt auf seitlichen Schultern, oberer Brust, Latissimus, Beinen und Waden – den Muskeln, die bei schlanken Trainierenden oft zurückbleiben.',
+    days: [
+      {
+        name: 'Oberkörper Breite',
+        rows: [
+          ['Klimmzüge oder Latzug', 4, 6, 10, 150, 'Pullups'],
+          ['Schrägbank Kurzhantel', 4, 8, 10, 120, 'Incline Dumbbell Press'],
+          ['Seitheben Kurzhantel', 4, 12, 20, 60, 'Side Lateral Raise'],
+          ['Kabelrudern sitzend', 3, 10, 12, 90, 'Seated Cable Rows'],
+          ['Face Pulls', 3, 15, 20, 60, 'Face Pull'],
+          ['Bizeps-Curls', 2, 10, 12, 60, 'dumbbell bicep curl'],
+        ],
+      },
+      {
+        name: 'Beine A',
+        rows: [
+          ['Kniebeuge', 4, 6, 8, 180, 'Barbell Squat'],
+          ['Rumänisches Kreuzheben', 3, 8, 10, 150, 'Romanian Deadlift'],
+          ['Beinpresse', 3, 10, 12, 120, 'Leg Press'],
+          ['Beinbeuger liegend', 3, 10, 15, 90, 'Lying Leg Curls'],
+          ['Wadenheben stehend', 4, 10, 15, 60, 'Standing Calf Raises'],
+        ],
+      },
+      {
+        name: 'Obere Brust & Schultern',
+        rows: [
+          ['Schrägbankdrücken Langhantel', 4, 6, 8, 150, 'Barbell Incline Bench Press - Medium Grip'],
+          ['Schrägbank Kurzhantel', 3, 8, 10, 120, 'Incline Dumbbell Press'],
+          ['Seitheben Kurzhantel', 4, 12, 20, 60, 'Side Lateral Raise'],
+          ['Kabel-Fly von unten', 3, 12, 15, 60, 'Low Cable Crossover'],
+          ['Latzug breit', 3, 10, 12, 90, 'Wide-Grip Lat Pulldown'],
+          ['Face Pulls', 2, 15, 20, 60, 'Face Pull'],
+        ],
+      },
+      {
+        name: 'Beine B & Bauch',
+        rows: [
+          ['Bulgarische Split-Kniebeuge', 3, 8, 10, 120, 'Split Squat with Dumbbells', false, 'Wdh. pro Bein'],
+          ['Beinstrecker', 3, 12, 15, 60, 'Leg Extensions'],
+          ['Beinbeuger sitzend', 3, 10, 12, 60, 'Seated Leg Curl'],
+          ['Wadenheben sitzend', 4, 12, 15, 60, 'Seated Calf Raise'],
+          ['Cable Crunch', 3, 12, 15, 60, 'Cable Crunch'],
+        ],
+      },
+    ],
+  },
+  {
     id: 'ppl-3',
     name: 'Push / Pull / Beine',
     subtitle: 'Drücken, Ziehen, Beine – 3× pro Woche',
