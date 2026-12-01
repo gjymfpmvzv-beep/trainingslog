@@ -16,6 +16,7 @@ import type { Settings, StepEntry, WorkoutSet, WorkoutTemplate } from './types';
 import { insights, isMonday, weekRecap, type WeekRecapData } from './insights';
 import type { Imbalance, Stall } from './stats';
 import { weekStart } from './stats';
+import { daysToNextCheck } from './bodyAnalysis';
 
 /** Startseite: Training des Tages, offene Aufgaben, Schritte und die Woche. */
 export function TodayScreen({ settings, onTraining, onProfile }: { settings: Settings; onTraining: () => void; onProfile: () => void }) {
@@ -51,6 +52,9 @@ export function TodayScreen({ settings, onTraining, onProfile }: { settings: Set
   const weighed = body?.weight !== undefined;
   const due = checkinsLoaded !== undefined && checkinDue(lastCheckin, today, settings.checkinDay);
   const backup = backupDue(settings.lastExport, today, Boolean(hasData));
+  const lastBodyCheck = useLiveQuery(() => db.bodychecks.orderBy('date').last(), []);
+  const toCheck = daysToNextCheck(lastBodyCheck?.date, today);
+  const checkDue = toCheck !== null && toCheck <= 0;
 
   const start = async () => {
     if (!started) await patchDay(today, { startedAt: Date.now(), endedAt: undefined }, template?.id ?? null);
@@ -154,6 +158,17 @@ export function TodayScreen({ settings, onTraining, onProfile }: { settings: Set
               </span>
               <button className="task-btn" onClick={() => document.getElementById('woche')?.scrollIntoView({ behavior: 'smooth' })}>
                 Wochen-Check-in ist fällig
+                <Icon name="chevron" size={18} />
+              </button>
+            </li>
+          )}
+          {checkDue && (
+            <li>
+              <span className="task-icon">
+                <Icon name="user" size={20} />
+              </span>
+              <button className="task-btn" onClick={() => (location.hash = '#fortschritt')}>
+                Körpercheck fällig: Fotos und Analyse
                 <Icon name="chevron" size={18} />
               </button>
             </li>

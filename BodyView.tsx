@@ -6,6 +6,7 @@ import { resizeImage } from './RecipeSheets';
 import { toast } from './toast';
 import { MEASURE_KEYS, MEASURE_LABELS, type BodyEntry, type MeasureKey, type PhotoPose, type ProgressPhoto } from './types';
 import { Card, Empty, fmt } from './components';
+import { BodyAnalysisCard } from './BodyAnalysisCard';
 
 const POSES: Record<PhotoPose, string> = { front: 'Vorne', side: 'Seite', back: 'Hinten' };
 const parse = (v: string) => Number.parseFloat(v.replace(',', '.'));
@@ -21,6 +22,7 @@ export function BodyView() {
     <>
       <MeasureForm key={todayEntry ? 'has' : 'new'} today={today} entry={todayEntry} />
       <PhotoCard photos={photos} today={today} />
+      <BodyAnalysisCard photos={photos} />
       <Card title="Messverlauf" icon="list">
         {body.length ? (
           <div className="scroll">

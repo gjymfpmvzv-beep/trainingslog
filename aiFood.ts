@@ -88,13 +88,12 @@ export function parseAiJson(text: string): { items: AiItem[]; note?: string } {
   return { items, ...(typeof o.note === 'string' && o.note.trim() ? { note: o.note.trim().slice(0, 300) } : {}) };
 }
 
-/** Foto an Gemini senden. `jpegDataUrl` = verkleinertes JPEG als Data-URL. */
-export async function analyzeFoodPhoto(jpegDataUrl: string, key: string, preferredModel = ''): Promise<AiResult> {
+/** Anfrage an Gemini mit JSON-Antwort; probiert bei Überlast oder Limit das nächste Modell. */
+async function geminiJson(parts: unknown[], schema: unknown, key: string, preferredModel: string, keyHint: string): Promise<{ text: string; model: string }> {
   if (!navigator.onLine) throw new AiError('Keine Internetverbindung.');
-  const base64 = jpegDataUrl.split(',')[1] ?? '';
   const body = JSON.stringify({
-    contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: base64 } }] }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2 },
+    contents: [{ parts }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 },
   });
   const models = preferredModel ? [preferredModel, ...AI_MODELS.filter((m) => m !== preferredModel)] : AI_MODELS;
   let busy = 0;
@@ -113,7 +112,7 @@ export async function analyzeFoodPhoto(jpegDataUrl: string, key: string, preferr
         throw new AiError('Gemini ist nicht erreichbar. Internetverbindung prüfen.');
       }
       if (res.status === 404) break; // Modell gibt es nicht (mehr) → nächstes
-      if (res.status === 400 || res.status === 401 || res.status === 403) throw new AiError('Der Schlüssel wird nicht akzeptiert. Bitte unter Mehr → KI-Foto prüfen.');
+      if (res.status === 400 || res.status === 401 || res.status === 403) throw new AiError(keyHint);
       if (res.status === 429) {
         limited++;
         break; // Limit gilt pro Modell → nächstes probieren
@@ -125,15 +124,30 @@ export async function analyzeFoodPhoto(jpegDataUrl: string, key: string, preferr
       }
       if (!res.ok) throw new AiError(`Gemini meldet Fehler ${res.status}.`);
       const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-      const parsed = parseAiJson(text);
-      const rawKcal = parsed.items.reduce((s, i) => s + (i.per100.kcal * i.grams) / 100, 0);
-      return { ...parsed, rawKcal, model };
+      return { text: json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '', model };
     }
   }
-  if (busy) throw new AiError('Gemini ist gerade überlastet. In ein paar Minuten noch mal versuchen – oder bei Verpackungen den Barcode scannen.');
-  if (limited) throw new AiError('Tageslimit des kostenlosen Schlüssels erreicht. Morgen geht es wieder – oder manuell eintragen.');
+  if (busy) throw new AiError('Gemini ist gerade überlastet. In ein paar Minuten noch mal versuchen.');
+  if (limited) throw new AiError('Tageslimit des kostenlosen Schlüssels erreicht. Morgen geht es wieder.');
   throw new AiError('Kein passendes Gemini-Modell gefunden. Bitte später erneut versuchen.');
+}
+
+const image = (jpegDataUrl: string) => ({ inline_data: { mime_type: 'image/jpeg', data: jpegDataUrl.split(',')[1] ?? '' } });
+
+/** Foto an Gemini senden. `jpegDataUrl` = verkleinertes JPEG als Data-URL. */
+export async function analyzeFoodPhoto(jpegDataUrl: string, key: string, preferredModel = ''): Promise<AiResult> {
+  const { text, model } = await geminiJson([{ text: PROMPT }, image(jpegDataUrl)], SCHEMA, key, preferredModel, 'Der Schlüssel wird nicht akzeptiert. Bitte unter Mehr → KI-Foto prüfen.');
+  const parsed = parseAiJson(text);
+  const rawKcal = parsed.items.reduce((s, i) => s + (i.per100.kcal * i.grams) / 100, 0);
+  return { ...parsed, rawKcal, model };
+}
+
+/** Körperfotos (vorne, seitlich, hinten) an Gemini senden; Antwort ist JSON-Text für parseBodyAi. */
+export async function analyzeBodyPhotos(photos: { label: string; dataUrl: string }[], prompt: string, schema: unknown, key: string, preferredModel = ''): Promise<string> {
+  const parts: unknown[] = [{ text: prompt }];
+  for (const p of photos) parts.push({ text: `Foto: ${p.label}` }, image(p.dataUrl));
+  const { text } = await geminiJson(parts, schema, key, preferredModel, 'Der Schlüssel wird nicht akzeptiert. Bitte unter Profil → KI-Foto prüfen.');
+  return text;
 }
 
 /* ---------- Lernen aus deinen Korrekturen ---------- */

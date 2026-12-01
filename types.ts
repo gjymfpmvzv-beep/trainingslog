@@ -320,9 +320,14 @@ export interface ShoppingItem {
 export interface BodyCheckEntry {
   id?: number;
   date: ISODate;
+  /** 0 = nicht gemessen (kein geeignetes Foto). */
   shoulderHip: number;
   shoulderTilt: number;
   hipTilt: number;
+  /** Ergebnis der Körperanalyse (ohne Fotos). */
+  deficits?: { muscle: Muscle; sources: ('training' | 'ki' | 'haltung')[]; reasons: string[] }[];
+  /** KI-Bildanalyse war beteiligt. */
+  ai?: boolean;
 }
 
 export type Goal = 'gain' | 'maintain' | 'cut';

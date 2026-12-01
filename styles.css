@@ -1078,3 +1078,13 @@ button.choice { justify-content: stretch; align-content: center; }
 .page-head.row-between { flex-wrap: wrap; row-gap: var(--s2); }
 .page-head.row-between .head-actions { margin-left: auto; }
 .tabbar.four { grid-template-columns: repeat(4, 1fr); }
+
+/* ===== Körperanalyse ===== */
+.deficit-list { list-style: none; margin: var(--s3) 0; padding: 0; }
+.deficit-list li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 0.5px solid var(--line); }
+.deficit-list li:last-child { border-bottom: 0; }
+.src-tag { font-weight: 600; color: var(--ink); background: var(--soft); border-radius: 6px; padding: 1px 6px; margin-right: 4px; font-size: var(--fs-xs); }
+.plan-preview { margin-top: var(--s3); padding-top: var(--s3); border-top: 0.5px solid var(--line); }
+.plan-preview h3 { margin: 0 0 var(--s2); }
+.plan-preview ul { margin: 0 0 var(--s3); padding-left: 18px; }
+.plan-preview li { margin-bottom: 4px; }
