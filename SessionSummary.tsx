@@ -11,6 +11,7 @@ import { estimate1RM, lastSession } from './calc';
 import { HealthWorkoutButton } from './Steps';
 import type { DayInfo, WorkoutSet, WorkoutTemplate } from './types';
 import { Icon } from './icons';
+import { exerciseKind, isCardioSet, setText } from './exerciseKind';
 
 /** Aktuelle Zeit, jede Sekunde neu (nur wenn aktiv). */
 export function useNow(active: boolean): number {
@@ -165,8 +166,14 @@ export function SessionSummary({
               <span>{name}</span>
               <strong>{xs.length} Sätze</strong>
               <span className="muted small">
-                bester Satz {best.weight > 0 ? `${kg(best.weight)} × ${best.reps}` : `${best.reps} Wdh.`}
-                {exDelta(name, best) ? ` · ${exDelta(name, best)}` : ''}
+                {isCardioSet(best) ? (
+                  `gesamt ${setText({ weight: 0, reps: 0, seconds: xs.reduce((t, x) => t + (x.seconds ?? 0), 0), km: xs.reduce((t, x) => t + (x.km ?? 0), 0) })}`
+                ) : (
+                  <>
+                    bester Satz {exerciseKind({ name }) === 'zeit' ? setText(best, 'zeit') : best.weight > 0 ? `${kg(best.weight)} × ${best.reps}` : `${best.reps} Wdh.`}
+                    {exDelta(name, best) ? ` · ${exDelta(name, best)}` : ''}
+                  </>
+                )}
               </span>
             </li>
           );

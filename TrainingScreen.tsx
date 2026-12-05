@@ -17,6 +17,7 @@ import { newExercise } from './plan';
 import { HealthWorkoutButton } from './Steps';
 import { BlockAction } from './TodayScreen';
 import { SessionSummary, useNow, useWakeLock, formatDuration } from './SessionSummary';
+import { exerciseKind, setText } from './exerciseKind';
 
 
 /** Ab so langer Pause ohne Satz fragt die App, ob das Training vergessen wurde. */
@@ -199,6 +200,7 @@ export function TrainingScreen({ settings, onEditPlan, onDiscover }: { settings:
                   settings={settings}
                   gear={gear.find((g) => g.exercise === ex.name)}
                   superset={supersets[i]}
+                  nextName={exercises[i + 1]?.name}
                 />
                 {showFeedback && muscle && (
                   <FeedbackCard
@@ -275,6 +277,7 @@ function ExerciseCard({
   settings,
   gear,
   superset,
+  nextName,
 }: {
   ex: TemplateExercise;
   original: TemplateExercise;
@@ -287,6 +290,8 @@ function ExerciseCard({
   settings: Settings;
   gear?: Gear;
   superset?: SupersetInfo;
+  /** Nächste Übung im Training, für die Pausen-Leiste. */
+  nextName?: string;
 }) {
   const [drafts, setDrafts] = useState<Record<number, Draft>>({});
   const [extra, setExtra] = useState(0);
@@ -301,9 +306,15 @@ function ExerciseCard({
   const isExtra = !template.exercises.some((e) => e.id === ex.id);
   const note = day?.exerciseNotes?.[ex.name] ?? '';
 
-  const target = todayTarget(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets, settings.progression, ex.bodyweight ? 0 : weightStep(ex.name));
+  const kind = exerciseKind(ex);
+  const cardio = kind === 'cardio';
+  const showRir = settings.showRir && kind === 'kraft';
+  const target = kind === 'kraft' ? todayTarget(last?.sets ?? [], [ex.repMin, ex.repMax], targetSets, settings.progression, ex.bodyweight ? 0 : weightStep(ex.name)) : null;
+  /** Cardio: erstes Feld Minuten, zweites km. */
+  const cardioPh = (x: WorkoutSet | undefined) => ({ w: x?.seconds ? String(Math.round((x.seconds / 60) * 10) / 10) : '', r: x?.km ? String(x.km) : '' });
   const placeholder = (i: number) => {
     const prev = logged[logged.length - 1];
+    if (cardio) return cardioPh(prev ?? last?.sets[i] ?? last?.sets[last.sets.length - 1]);
     if (prev && i >= logged.length) return { w: String(prev.weight), r: String(prev.reps) };
     if (target) return { w: String(target.weight), r: String(target.reps) };
     const ref = last?.sets[i] ?? last?.sets[last.sets.length - 1];
@@ -311,22 +322,51 @@ function ExerciseCard({
   };
   const prevLabel = (i: number) => {
     const p = last?.sets[i];
-    if (!p) return '–';
-    return p.weight > 0 ? `${fmt(p.weight, p.weight % 1 ? 1 : 0)} × ${p.reps}` : `${p.reps}`;
+    return p ? setText(p, kind) : '–';
   };
   const [more, setMore] = useState(false);
   const [warmDone, setWarmDone] = useState<number[]>([]);
-  const rirCls = (c: string) => (settings.showRir ? c : `${c} no-rir`);
+  const rirCls = (c: string) => (showRir ? c : `${c} no-rir`);
   const workWeight = target?.weight ?? Math.max(0, ...(last?.sets ?? []).map((x) => x.weight));
-  const warm = settings.warmup && !ex.bodyweight && weightStep(ex.name) > 1 && workWeight >= 30 ? warmupSets(workWeight, weightStep(ex.name), isBarbell(ex.name) ? settings.barWeight : 0) : [];
+  const warm = kind === 'kraft' && settings.warmup && !ex.bodyweight && weightStep(ex.name) > 1 && workWeight >= 30 ? warmupSets(workWeight, weightStep(ex.name), isBarbell(ex.name) ? settings.barWeight : 0) : [];
 
   const setDraft = (i: number, patch: Partial<Draft>) =>
     setDrafts((d) => ({ ...d, [i]: { w: '', r: '', rir: '', ...d[i], ...patch } }));
 
-  const complete = async (i: number) => {
+  const completeCardio = async (i: number) => {
     const d = drafts[i] ?? { w: '', r: '', rir: '' };
     const ph = placeholder(i);
-    const weight = Number.parseFloat((d.w || ph.w || (ex.bodyweight ? '0' : '')).replace(',', '.'));
+    const minutes = Number.parseFloat((d.w || ph.w || '0').replace(',', '.'));
+    const km = Number.parseFloat((d.r || ph.r || '0').replace(',', '.'));
+    if (!(minutes > 0 || km > 0) || minutes < 0 || km < 0) {
+      toast('Bitte Minuten oder km eintragen');
+      return;
+    }
+    const set: WorkoutSet = {
+      date: today,
+      exercise: ex.name,
+      weight: 0,
+      reps: 0,
+      ...(minutes > 0 ? { seconds: Math.round(minutes * 60) } : {}),
+      ...(km > 0 ? { km: Math.round(km * 100) / 100 } : {}),
+      done: true,
+      createdAt: Date.now(),
+    };
+    await db.sets.add(set);
+    if (!day?.startedAt || day.endedAt) await patchDay(today, { startedAt: day?.startedAt ?? set.createdAt, endedAt: undefined }, template.id);
+    setDrafts((all) => {
+      const next = { ...all };
+      delete next[i];
+      return next;
+    });
+    toast(`${ex.name}: ${setText(set)} gespeichert`);
+  };
+
+  const complete = async (i: number) => {
+    if (cardio) return completeCardio(i);
+    const d = drafts[i] ?? { w: '', r: '', rir: '' };
+    const ph = placeholder(i);
+    const weight = Number.parseFloat((d.w || ph.w || (ex.bodyweight || kind === 'zeit' ? '0' : '')).replace(',', '.'));
     const reps = Number.parseInt(d.r || ph.r, 10);
     if (!Number.isFinite(weight) || weight < 0 || !Number.isFinite(reps) || reps <= 0) {
       toast('Gewicht und Wiederholungen eintragen');
@@ -354,7 +394,14 @@ function ExerciseCard({
       toast(record ? `Neue Bestleistung! Weiter mit ${superset.next}` : `Supersatz: weiter mit ${superset.next}`);
       return;
     }
-    restTimer.start(ex.restSec, ex.name);
+    // Pausen-Leiste sagt, was fertig ist und was als Nächstes kommt.
+    const doneNo = logged.length + 1;
+    restTimer.start(
+      ex.restSec,
+      doneNo < targetSets
+        ? `${ex.name}: Satz ${doneNo} fertig · weiter mit Satz ${doneNo + 1}`
+        : `${ex.name} fertig · ${nextName ? `als Nächstes ${nextName}` : 'letzte Übung geschafft'}`,
+    );
     toast(record ? `Neue Bestleistung: ${ex.name} (≈ ${fmt(estimate1RM(weight, reps), 1)} kg 1RM)` : 'Satz gespeichert');
   };
 
@@ -420,7 +467,9 @@ function ExerciseCard({
             </button>
           </h2>
           <p className="muted">
-            {targetSets} × {ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`} · Pause {formatSeconds(ex.restSec)}
+            {cardio
+              ? `${targetSets === 1 ? 'Ausdauer' : `${targetSets} Abschnitte`}`
+              : `${targetSets} × ${ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}–${ex.repMax}`}${kind === 'zeit' ? ' s' : ''} · Pause ${formatSeconds(ex.restSec)}`}
             {swapped && ` · statt ${original.name}`}
             {isExtra && ' · nur heute'}
           </p>
@@ -488,9 +537,9 @@ function ExerciseCard({
         <div className={rirCls('set-row set-head')} role="row">
           <span>Satz</span>
           <span>Vorher</span>
-          <span>kg</span>
-          <span>Wdh.</span>
-          {settings.showRir && <span>RIR</span>}
+          <span>{cardio ? 'Min.' : 'kg'}</span>
+          <span>{cardio ? 'km' : kind === 'zeit' ? 'Sek.' : 'Wdh.'}</span>
+          {showRir && <span>RIR</span>}
           <span aria-hidden="true" />
         </div>
         {Array.from({ length: rows }, (_, i) => {
@@ -500,9 +549,18 @@ function ExerciseCard({
               <div className={rirCls('set-row done')} role="row" key={`l${s.id}`}>
                 <span className="set-no">{i + 1}</span>
                 <span className="prev">{prevLabel(i)}</span>
-                <span>{fmt(s.weight, Number.isInteger(s.weight) ? 0 : Number.isInteger(s.weight * 10) ? 1 : 2)}</span>
-                <span>{s.reps}</span>
-                {settings.showRir && <span>{s.rir ?? '–'}</span>}
+                {cardio ? (
+                  <>
+                    <span>{s.seconds ? fmt(Math.round((s.seconds / 60) * 10) / 10, s.seconds % 60 ? 1 : 0) : '–'}</span>
+                    <span>{s.km ? fmt(s.km, Number.isInteger(s.km) ? 0 : 2) : '–'}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{fmt(s.weight, Number.isInteger(s.weight) ? 0 : Number.isInteger(s.weight * 10) ? 1 : 2)}</span>
+                    <span>{s.reps}</span>
+                  </>
+                )}
+                {showRir && <span>{s.rir ?? '–'}</span>}
                 <button className="check on" aria-label={`Satz ${i + 1} rückgängig`} onClick={() => undo(s, i)}>
                   ✓
                 </button>
@@ -516,20 +574,20 @@ function ExerciseCard({
               <span className="set-no">{i + 1}</span>
               <span className="prev">{prevLabel(i)}</span>
               <input
-                aria-label={`Satz ${i + 1} Gewicht`}
+                aria-label={cardio ? `Satz ${i + 1} Minuten` : `Satz ${i + 1} Gewicht`}
                 inputMode="decimal"
                 placeholder={ph.w.replace('.', ',')}
                 value={d.w}
                 onChange={(e) => setDraft(i, { w: e.target.value })}
               />
               <input
-                aria-label={`Satz ${i + 1} Wiederholungen`}
-                inputMode="numeric"
-                placeholder={ph.r}
+                aria-label={cardio ? `Satz ${i + 1} Kilometer` : kind === 'zeit' ? `Satz ${i + 1} Sekunden` : `Satz ${i + 1} Wiederholungen`}
+                inputMode={cardio ? 'decimal' : 'numeric'}
+                placeholder={ph.r.replace('.', ',')}
                 value={d.r}
                 onChange={(e) => setDraft(i, { r: e.target.value })}
               />
-              {settings.showRir && (
+              {showRir && (
               <select aria-label={`Satz ${i + 1} RIR`} value={d.rir} onChange={(e) => setDraft(i, { rir: e.target.value })}>
                 {RIR_OPTIONS.map((o) => (
                   <option key={o} value={o}>

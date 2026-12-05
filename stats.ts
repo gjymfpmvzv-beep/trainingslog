@@ -2,6 +2,7 @@ import { estimate1RM } from './calc';
 import { addDays, fromISO, toISO } from './dates';
 import { muscleFor } from './feedback';
 import { MUSCLES, type ISODate, type Muscle, type WorkoutSet, type WorkoutTemplate } from './types';
+import { isCardioSet } from './exerciseKind';
 
 export type MuscleCounts = Record<Muscle, number>;
 export const emptyCounts = (): MuscleCounts => Object.fromEntries(MUSCLES.map((m) => [m, 0])) as MuscleCounts;
@@ -188,7 +189,7 @@ export interface ExerciseRecords {
 
 /** Persönliche Rekorde einer Übung. Bei Gleichstand zählt der frühere Satz. */
 export function exerciseRecords(sets: WorkoutSet[], exercise: string): ExerciseRecords {
-  const done = sets.filter((s) => s.done && s.exercise === exercise).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+  const done = sets.filter((s) => s.done && s.exercise === exercise && !isCardioSet(s)).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
   const r: ExerciseRecords = { heaviest: null, mostReps: null, bestE1rm: null, bestSetVolume: null, bestSessionVolume: null, sets: done.length, sessions: 0 };
   const session = new Map<ISODate, number>();
   for (const s of done) {
@@ -232,7 +233,7 @@ export function recordEvents(sets: WorkoutSet[]): RecordEvent[] {
 /** Trainierte Übungen mit Rekorden, zuletzt trainierte zuerst. */
 export function recordsTable(sets: WorkoutSet[]): (ExerciseRecords & { exercise: string; lastDate: ISODate })[] {
   const last = new Map<string, ISODate>();
-  for (const s of sets) if (s.done && (last.get(s.exercise) ?? '') < s.date) last.set(s.exercise, s.date);
+  for (const s of sets) if (s.done && !isCardioSet(s) && (last.get(s.exercise) ?? '') < s.date) last.set(s.exercise, s.date);
   return [...last.entries()]
     .map(([exercise, lastDate]) => ({ exercise, lastDate, ...exerciseRecords(sets, exercise) }))
     .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || a.exercise.localeCompare(b.exercise, 'de'));

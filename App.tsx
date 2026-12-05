@@ -133,7 +133,7 @@ function RestTimerBar() {
       <div className="timer-content">
         <div>
           <strong className="timer-time">{formatSeconds(t.remaining)}</strong>
-          <span className="timer-label">Pause · {t.label}</span>
+          <span className="timer-label">{t.label}</span>
         </div>
         <div className="timer-actions">
           <button onClick={() => restTimer.add(-15)} aria-label="15 Sekunden weniger">

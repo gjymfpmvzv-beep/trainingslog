@@ -13,6 +13,7 @@ import { restTimer } from './restTimer';
 import { Card, fmt } from './components';
 import { ProfileCard, ReminderCard } from './ProfileCards';
 import { AiSetup } from './FoodPhoto';
+import { ImportOtherApps } from './ImportOtherApps';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -243,6 +244,7 @@ export function SettingsScreen({
         <button disabled={!paste.trim()} onClick={() => runImport(paste)}>
           Text importieren
         </button>
+        <ImportOtherApps />
       </Card>
 
       <DemoCard settings={settings} />

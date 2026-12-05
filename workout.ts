@@ -1,6 +1,7 @@
 import { estimate1RM } from './calc';
 import { fromISO } from './dates';
 import type { DayInfo, ISODate, Settings, TemplateExercise, WorkoutSet, WorkoutTemplate } from './types';
+import { isCardioSet } from './exerciseKind';
 
 export interface PlateResult {
   /** Scheiben pro Seite, größte zuerst. */
@@ -34,8 +35,8 @@ export const volume = (sets: WorkoutSet[]): number =>
 
 /** Ist dieser Satz besser (nach geschätztem 1RM) als alle früheren Sätze der Übung? */
 export function isNewRecord(candidate: Pick<WorkoutSet, 'exercise' | 'weight' | 'reps'>, earlier: WorkoutSet[]): boolean {
-  const prev = earlier.filter((s) => s.exercise === candidate.exercise && s.done);
-  if (!prev.length) return false;
+  const prev = earlier.filter((s) => s.exercise === candidate.exercise && s.done && !isCardioSet(s));
+  if (!prev.length || candidate.reps <= 0) return false;
   const best = Math.max(...prev.map((s) => estimate1RM(s.weight, s.reps)));
   return estimate1RM(candidate.weight, candidate.reps) > best + 1e-9;
 }

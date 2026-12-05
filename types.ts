@@ -5,6 +5,9 @@ export type ISODate = string;
 export type TemplateId = string;
 
 /** Eine Übung in einer Einheit. Alles davon ist im Plan-Editor änderbar. */
+/** kraft = Gewicht × Wdh., zeit = Sekunden halten (Wdh.-Feld zählt Sekunden), cardio = Minuten und km. */
+export type ExerciseKind = 'kraft' | 'zeit' | 'cardio';
+
 export interface TemplateExercise {
   /** Stabile Id innerhalb der Einheit (für Tausch und Reihenfolge). */
   id: string;
@@ -21,6 +24,8 @@ export interface TemplateExercise {
   muscle?: Muscle;
   /** Übung mit eigenem Körpergewicht: leeres Gewichtsfeld zählt als 0 kg. */
   bodyweight?: boolean;
+  /** Art der Übung; leer = aus dem Namen erkannt (Kraft, Zeit halten oder Cardio). */
+  kind?: ExerciseKind;
   /** Gleiche Kennung = Supersatz (Übungen direkt hintereinander, Pause erst danach). */
   superset?: string;
 }
@@ -78,6 +83,10 @@ export interface WorkoutSet {
   rir?: number;
   done: boolean;
   note?: string;
+  /** Cardio: Dauer in Sekunden (Gewicht und Wdh. sind dann 0). */
+  seconds?: number;
+  /** Cardio: Strecke in km. */
+  km?: number;
   /** Zeitstempel für die Reihenfolge innerhalb eines Tages. */
   createdAt: number;
   /** Demodaten (Simulation), lassen sich gesammelt entfernen. */

@@ -7,6 +7,7 @@ import { Modal } from './Modal';
 import { toast } from './toast';
 import { STEPS_SHORTCUT, WORKOUT_SHORTCUT, parseStepsText, shortcutUrl, workoutMinutes } from './health';
 import type { Settings, StepEntry, WorkoutSet } from './types';
+import { Icon } from './icons';
 
 async function saveSteps(entries: { date: string; steps: number }[], source: StepEntry['source']) {
   await db.steps.bulkPut(entries.map((e) => ({ ...e, source, updatedAt: Date.now() })));
@@ -134,7 +135,7 @@ export function HealthWorkoutButton({ sets, date, minutes: fixed }: { sets: Work
   return (
     <div className="health-workout">
       <a className="button block" href={shortcutUrl(WORKOUT_SHORTCUT, String(minutes))}>
-        ❤️ Als Workout in Health eintragen (~{minutes} Min.)
+        <Icon name="heart" size={18} /> Als Workout in Health eintragen (~{minutes} Min.)
       </a>
       <button className="link" onClick={() => setGuide(true)}>
         Wie richte ich das ein?
